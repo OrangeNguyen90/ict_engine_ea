@@ -1,3 +1,4 @@
+Dashboard/chart hiện đánh dấu **SWEEP #2** chỉ khi snapshot có hai sự kiện đã xác nhận cùng `pool_id`, cùng side và cùng LTF; nhãn đưa ra giá pool, wick extreme, khung nguồn/khung sự kiện và thời gian giữa hai lần xác nhận. Hiển thị elapsed time thay vì suy số nến từ timestamp, vì phiên nghỉ/cuối tuần làm hai đại lượng khác nhau. Sequence native hiện không đặt giới hạn tối đa giữa hai sweep.
 # Phương án học sâu cho Smart EA và DecisionSupport EA
 
 Ngày tham mưu gốc: 20/11/2026; bổ sung bài toán SSL/BSL ngày 22/11/2026. Các đề xuất kiến trúc sau phần cập nhật vẫn là nghiên cứu; chưa có mô hình thắng cuộc trên dữ liệu broker.
@@ -97,6 +98,20 @@ Thứ tự hoàn thiện: **native replay/parity và nhãn first-touch → tick 
 - MetaEditor biên dịch sạch 6 chương trình: hai EA chính, `SmartRiskDashboard`, `ICTStatisticalLearningTests`, `ICTSweepFocusTests`, `ICTUnifiedTests`. Log trong `Tests/.terminal`, hậu tố `liquidity_first_touch_20261122.compile.log`. Nguồn đã sửa và binary build được đối chiếu SHA256 với bản trong runtime biên dịch.
 - Đã sao lưu và thay hai EX5 EA 1.07 cùng bản indicator có cùng nguồn dự án tại vị trí cài hiện có. [Manifest](../Tests/.terminal/installed-ea-backups/sweep-focus-20261122-210400/manifest.json) ghi đầy đủ hash trước/sau; sau copy khớp bản build. Cấu hình chart không được sửa tự động, không bật chức năng giao dịch mới.
 - Cần gỡ/gắn lại EA/indicator để nạp binary; sau đó đợi tải lịch sử, replay và học. Các cờ chờ là kết quả hợp lệ khi chưa đủ bằng chứng, không phải dự báo 0%. Chưa quan sát trực tiếp UI hoặc kết quả fit broker sau nạp trong phiên này.
+
+## Nghiên cứu bổ sung — second test và second sweep
+
+### Phân biệt sự kiện
+
+Giá chạm một mức không đồng nghĩa đã sweep mức đó. Một **test** là lần giá quay lại vùng dung sai quanh cùng pool sau khi đã rời vùng đủ xa; các nến chạm liên tiếp trong một cụm chỉ tính một test. Một **sweep** tiếp tục cần wick vượt ngưỡng penetration và nến đóng reclaim theo reducer native. Dashboard/chart hiện đánh dấu **SWEEP #2** chỉ khi snapshot có hai sự kiện đã xác nhận cùng `pool_id`, cùng side và cùng LTF; nhãn đưa ra giá pool, wick extreme, khung nguồn/khung sự kiện và số nến LTF giữa hai sweep. Khoảng cách nến được hiển thị thay vì ngụ ý hai event luôn nằm trong một horizon ngắn: sequence native hiện không đặt giới hạn tối đa giữa hai sweep.
+
+### Xác suất cần đo riêng
+
+Không tái dùng xác suất SSL/BSL first-touch cho câu hỏi “sau sweep #1, pool có bị sweep lần hai không”. Estimand cần đóng băng pool ID/giá và thời điểm xác nhận sweep #1, rồi theo dõi các kết quả cạnh tranh trong H nến LTF liên tục: (1) sweep #2 cùng pool được xác nhận, (2) breakout/consume/invalidation trước sweep #2, hoặc (3) hết H nến mà chưa có biến cố. Gap OHLC, hai barrier cùng nến và thiếu coverage là chưa xác định/censored, không ép vào “không sweep”. Test thường và sweep cần hai target riêng; chỉ sweep dùng `IR_EVENT_LIQUIDITY_SWEEP` đã xác nhận.
+
+Feature tại t0 có thể gồm độ sâu wick #1/ATR, khoảng cách close tới pool/ATR, độ hồi/rejection, thân nến và displacement, volatility/spread, session, source timeframe, HTF bias, tuổi pool và thời gian tính từ khi pool có hiệu lực. Không đưa dữ liệu sau t0, số lần sweep tương lai hoặc kết quả nhãn vào feature. Mỗi episode là một pool-range, không lấy mọi nến làm mẫu độc lập. Chia theo thời gian có purge ít nhất H nến và group theo pool/range; so với prior theo symbol/TF, hazard theo thời gian đã trôi qua và baseline khoảng cách. Đánh giá Brier, log loss, ECE/reliability theo lớp cùng khoảng tin cậy block-bootstrap theo range; báo đủ số mẫu, censoring và coverage.
+
+**Hiện chưa có xác suất second-test/second-sweep được huấn luyện hoặc kiểm định trên broker.** Vì vậy #2 là nhãn sự kiện đã quan sát, không phải dự báo vào lệnh; không phát phần trăm hoặc suy ra xác suất thắng. Chỉ xem xét tín hiệu native sau sweep khi các gate MSS/BOS, displacement, vùng hồi và risk hiện hữu cùng đạt. Trước khi phát hành xác suất cần log dự báo trước outcome, nhiều fold walk-forward, hiệu chỉnh trên calibration riêng và cải thiện out-of-time so với baseline; nếu thiếu dữ liệu, hiển thị chờ thay vì số giả.
 
 ## Phần tham mưu gốc ngày 20/11/2026
 

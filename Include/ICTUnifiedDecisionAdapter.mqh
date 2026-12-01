@@ -179,7 +179,7 @@ bool ICTAnalyzeUnifiedDecision(const string symbol,const SICTUnifiedSnapshot &sn
    ZeroMemory(d); d.symbol=symbol; d.timeframe=unified.frames.ltf; d.as_of=snapshot.asof;
    if(!snapshot.valid || unified.frames.status!=ICT_MTF_FULL)
      {
-      ZeroMemory(range); d.data_quality_ok=snapshot.valid;
+      ZeroMemory(range); range.reason=snapshot.reason; d.data_quality_ok=snapshot.valid;
       ICTUnifiedBlock(d,snapshot.valid ? ICT_WAIT_CONFIRMATION : ICT_NO_TRADE,
          snapshot.valid ? "Reduced-tier context available; waiting for a supported execution/risk plan" : snapshot.reason);
       ICTApplyUnifiedContext(snapshot,d);
@@ -216,9 +216,7 @@ bool ICTAnalyzeUnifiedDecision(const string symbol,const SICTUnifiedSnapshot &sn
       if(signal.ltf_pass && signal.htf_pass && signal.mtf_pass && !signal.risk_pass) state=ICT_RISK_BLOCKED;
       ICTUnifiedBlock(d,state,signal.reason);
      }
-   if(range_mode)
-     { range.proposed_action=(int)d.priority; range.score=d.score; range.reason=d.reason;
-       if(!d.entry_confirmed) range.technical_ready=false; }
+   if(range_mode) ICTRangeApplyDecision(range,(int)d.priority,d.score,d.reason,d.entry_confirmed);
    return ok;
   }
 #endif

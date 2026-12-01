@@ -113,6 +113,28 @@ int OnInit()
    Check(ICTSmartSMTSlotText("",false,false)=="OFF","dashboard shows disabled SMT");
    Check(ICTSmartTimeframe(PERIOD_H1)=="H1" && ICTSmartTimeframe(PERIOD_M5)=="M5",
          "chart and analysis timeframes use compact labels");
+    SICTRangeSnapshot sweep_view; ZeroMemory(sweep_view);
+    sweep_view.direction=1; sweep_view.ltf=PERIOD_M5; sweep_view.range.timeframe=PERIOD_H4;
+    sweep_view.level_count=1; sweep_view.levels[0].id="POOL_A"; sweep_view.levels[0].timeframe=PERIOD_H1;
+    sweep_view.sweep_event_count=2;
+    sweep_view.sweep_events[0].pool_id="POOL_A"; sweep_view.sweep_events[0].side=-1;
+    sweep_view.sweep_events[0].number=1; sweep_view.sweep_events[0].status=ICT_SWEEP_CONFIRMED;
+    sweep_view.sweep_events[0].level=100; sweep_view.sweep_events[0].extreme=98;
+    sweep_view.sweep_events[0].event_time=1000; sweep_view.sweep_events[0].confirmed_at=1300;
+    sweep_view.sweep_events[1].pool_id="POOL_A"; sweep_view.sweep_events[1].side=-1;
+    sweep_view.sweep_events[1].number=2; sweep_view.sweep_events[1].status=ICT_SWEEP_CONFIRMED;
+    sweep_view.sweep_events[1].level=100; sweep_view.sweep_events[1].extreme=97;
+    sweep_view.sweep_events[1].event_time=2500; sweep_view.sweep_events[1].confirmed_at=2800;
+    string sweep_two=ICTSmartSweepText(sweep_view,2);
+    Check(StringFind(sweep_two,"SWEEP #2")>=0 && StringFind(sweep_two,"H1 / M5")>=0 &&
+      StringFind(sweep_two,"level "+ICTPriceLabel(100))>=0 &&
+      StringFind(sweep_two,"wick "+ICTPriceLabel(97))>=0 &&
+      StringFind(sweep_two,"25 min after #1")>=0,
+      "second confirmed same-pool sweep shows price, timeframe and elapsed time");
+    sweep_view.sweep_event_count=3; sweep_view.sweep_events[2]=sweep_view.sweep_events[1];
+    sweep_view.sweep_events[2].pool_id="POOL_B"; sweep_view.sweep_events[2].number=1;
+    sweep_view.sweep_events[2].event_time=3000;
+    Check(ICTSmartSweepText(sweep_view,2)=="--","second sweep never combines different pools");
    Check(ICTSmartPanelHeight(16,true,true,true,true)==283,"dashboard height fits all visible rows");
    Check(ICTSmartPanelHeight(16,true,false,true,true)==187,"hidden ICT rows do not occupy space");
    Check(ICTSmartPanelHeight(16,false,false,false,false)==123,"empty groups omit unused plan and reason rows");

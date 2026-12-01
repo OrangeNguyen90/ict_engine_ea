@@ -58,8 +58,23 @@ string ICTSmartSweepText(const SICTRangeSnapshot &s,const int number)
    SICTSweepRecord e=s.sweep_events[selected];
    string state=e.status==ICT_SWEEP_CONFIRMED ? "CONFIRMED" :
                 (e.status==ICT_SWEEP_CANDIDATE ? "CANDIDATE" : "INVALIDATED");
-   return (e.side>0 ? "BSL " : "SSL ")+TimeToString(e.event_time,TIME_DATE|TIME_MINUTES)+
-          " "+ICTPriceLabel(e.extreme)+" "+state;
+        ENUM_TIMEFRAMES source_tf=s.range.timeframe;
+        for(int i=0;i<s.level_count;i++)
+          if(s.levels[i].id==e.pool_id) { source_tf=s.levels[i].timeframe; break; }
+        string spacing="";
+        for(int i=0;i<s.sweep_event_count;i++)
+          if(s.sweep_events[i].pool_id==e.pool_id && s.sweep_events[i].number==e.number-1 &&
+            s.sweep_events[i].status==ICT_SWEEP_CONFIRMED && e.status==ICT_SWEEP_CONFIRMED &&
+            e.confirmed_at>s.sweep_events[i].confirmed_at)
+            {
+            int minutes=(int)((e.confirmed_at-s.sweep_events[i].confirmed_at)/60);
+            spacing=" | "+IntegerToString(minutes)+" min after #"+IntegerToString(e.number-1);
+            break;
+            }
+        return (e.side>0 ? "BSL" : "SSL")+" SWEEP #"+IntegerToString(e.number)+
+             " | "+ICTSmartTimeframe(source_tf)+" / "+ICTSmartTimeframe(s.ltf)+
+             " | level "+ICTPriceLabel(e.level)+" | wick "+ICTPriceLabel(e.extreme)+spacing+
+             " | "+TimeToString(e.event_time,TIME_DATE|TIME_MINUTES)+" "+state;
   }
 
 void ICTSmartBox(const string name,const int x,const int y,const int w,const int h,const color bg)

@@ -204,6 +204,12 @@ string ICTDashboardText(const string source)
    StringReplace(text,"Invalid symbol point for historical spread","Đơn vị điểm của mã không hợp lệ để tính chênh lệch giá lịch sử");
    StringReplace(text,"Broker revised observed liquidity history; reset required","Sàn đã sửa lịch sử thanh khoản; cần khởi tạo lại");
    StringReplace(text,"Confirmed structural leg unavailable in retained history","Không có nhịp cấu trúc đã xác nhận trong lịch sử lưu giữ");
+   StringReplace(text,"HTF confirmed swings unavailable","HTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(text,"MTF confirmed swings unavailable","MTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(text,"LTF confirmed swings unavailable","LTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(text,"Confirmed HTF range unavailable; check pivot times and minimum width","Chưa có vùng HTF hợp lệ; kiểm tra mốc xác nhận và độ rộng tối thiểu");
+   StringReplace(text,"No valid native range snapshot","Chưa có snapshot thanh khoản native hợp lệ");
+   StringReplace(text,"Native range snapshot does not match latest closed LTF","Snapshot thanh khoản chưa khớp nến LTF đóng mới nhất");
    StringReplace(text,"Prior D/W/M liquidity history unavailable","Không có lịch sử thanh khoản ngày / tuần / tháng trước");
    StringReplace(text,"Invalid SYMBOL_TRADE_TICK_SIZE","Bước giá giao dịch của mã không hợp lệ");
    StringReplace(text,"Closed LTF candle time unavailable","Chưa có thời điểm nến LTF đóng");

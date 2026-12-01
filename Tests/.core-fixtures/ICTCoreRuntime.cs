@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 using System.Text;
-public static class ICTCoreRuntime_aa3f69ce7ea543ccb0a45ba36b8a289b {
+public static class ICTCoreRuntime_e521e95e6b96471597ee5e365fb8cf74 {
  public const double DBL_MAX=double.MaxValue;
  public static double ICTNumber(object value){return Convert.ToDouble(value,System.Globalization.CultureInfo.InvariantCulture);}
  public const int PERIOD_CURRENT=0,PERIOD_M1=1,PERIOD_M2=2,PERIOD_M3=3,PERIOD_M4=4,PERIOD_M5=5,PERIOD_M6=6,PERIOD_M10=10,PERIOD_M12=12,PERIOD_M15=15,PERIOD_M20=20,PERIOD_M30=30;
@@ -2178,6 +2178,25 @@ public static bool ICTRangeReactionTargetSafe(int direction,MqlRates bar,double 
    if((direction!=1 && direction!=-1) || !SRMPValidDetectorBar(bar) || bar.low<=0 ||
       !MathIsValidNumber(target) || target<=0) return false;
    return direction>0 ? bar.high<target : bar.low>target;
+  }
+
+
+
+public static void ICTRangeApplyDecision(SICTRangeSnapshot s,int action,int score,string reason,bool confirmed) {
+   if(!s.valid || !s.range.valid || s.as_of<=0)
+     { s.proposed_action=0; s.score=0; s.technical_ready=false; return; }
+   s.proposed_action=action; s.score=score; s.reason=reason;
+   if(!confirmed) s.technical_ready=false;
+  }
+public static bool ICTRangeSnapshotReady(SICTRangeSnapshot s,long expected_asof=0) {
+   return s.valid && s.range.valid && s.as_of>0 &&
+      (expected_asof<=0 || s.as_of==expected_asof);
+  }
+public static string ICTRangeUnavailableReason(SICTRangeSnapshot s,long expected_asof=0) {
+   if(!s.valid || !s.range.valid)
+      return s.reason!="" ? s.reason : "No valid native range snapshot";
+   if(!ICTRangeSnapshotReady(s,expected_asof)) return "Native range snapshot does not match latest closed LTF";
+   return "";
   }
 
 public static string ICTRangePhaseText(int p) {
@@ -6267,6 +6286,12 @@ public static string ICTDashboardText(string source) {
    StringReplace(ref text,"Invalid symbol point for historical spread","Đơn vị điểm của mã không hợp lệ để tính chênh lệch giá lịch sử");
    StringReplace(ref text,"Broker revised observed liquidity history; reset required","Sàn đã sửa lịch sử thanh khoản; cần khởi tạo lại");
    StringReplace(ref text,"Confirmed structural leg unavailable in retained history","Không có nhịp cấu trúc đã xác nhận trong lịch sử lưu giữ");
+   StringReplace(ref text,"HTF confirmed swings unavailable","HTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(ref text,"MTF confirmed swings unavailable","MTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(ref text,"LTF confirmed swings unavailable","LTF chưa đủ cặp đỉnh / đáy đã xác nhận");
+   StringReplace(ref text,"Confirmed HTF range unavailable; check pivot times and minimum width","Chưa có vùng HTF hợp lệ; kiểm tra mốc xác nhận và độ rộng tối thiểu");
+   StringReplace(ref text,"No valid native range snapshot","Chưa có snapshot thanh khoản native hợp lệ");
+   StringReplace(ref text,"Native range snapshot does not match latest closed LTF","Snapshot thanh khoản chưa khớp nến LTF đóng mới nhất");
    StringReplace(ref text,"Prior D/W/M liquidity history unavailable","Không có lịch sử thanh khoản ngày / tuần / tháng trước");
    StringReplace(ref text,"Invalid SYMBOL_TRADE_TICK_SIZE","Bước giá giao dịch của mã không hợp lệ");
    StringReplace(ref text,"Closed LTF candle time unavailable","Chưa có thời điểm nến LTF đóng");
@@ -6573,8 +6598,8 @@ public static string ICTStrongOBDetails(SICTStrongOrderBlock z) {
       " Xu hướng "+IntegerToString(z.bias_points)+" PD "+IntegerToString(z.pd_points)+" Mới "+IntegerToString(z.freshness_points)+
       "\n"+ICTDashboardText(z.gate_reason)+(z.invalidation_reason!="" ? " | "+ICTDashboardText(z.invalidation_reason) : "");
   }
-public static string ICTUnifiedDashboardBody(SICTUnifiedSnapshot s,string decision,string plan,string reason,string research_advisory="") {
-   string body="[BỐI CẢNH ĐA KHUNG]\nChế độ: "+(s.frames.mode==ICT_MTF_AUTO ? "Tự động" : "Thủ công")+
+public static string ICTUnifiedDashboardBody(SICTUnifiedSnapshot s,string decision,string plan,string reason,string research_advisory="",string source_status="") {
+   string body="[BỐI CẢNH ĐA KHUNG]\n"+source_status+"Chế độ: "+(s.frames.mode==ICT_MTF_AUTO ? "Tự động" : "Thủ công")+
       " | "+(s.frames.status==ICT_MTF_FULL ? "3 khung" : s.frames.status==ICT_MTF_TWO_TIER ? "2 khung" : "1 khung")+"\n";
    body+="Khung hiển thị vùng: "+ICTUnifiedTF(g_ict_chart_zone_tf)+" | số vùng trùng đã ẩn: "+
          IntegerToString(g_ict_chart_zone_suppressed)+"\n";
@@ -6684,6 +6709,26 @@ public static string ICTUnifiedDashboardBody(SICTUnifiedSnapshot s,string decisi
 
 
 
+public static void TestNativeRangeDiagnostics() {
+   SICTRangeSnapshot r=new SICTRangeSnapshot(); ZeroMemory(r);
+   r.range.valid=true; r.as_of=100000; r.reason_code=IR_NO_RANGE;
+   r.reason="MTF confirmed swings unavailable | PERIOD_H4";
+   r.proposed_action=1; r.score=100; r.technical_ready=true;
+   ICTRangeApplyDecision(r,1,90,"DATA INSUFFICIENT: decision veto",true);
+   Check("invalid native snapshot retains its structural cause",r.reason=="MTF confirmed swings unavailable | PERIOD_H4" && r.reason_code==IR_NO_RANGE);
+   Check("stale range cannot retain an actionable plan",r.proposed_action==0 && r.score==0 && !r.technical_ready && !ICTRangeSnapshotReady(r,100000));
+   Check("first-touch receives the native cause",ICTRangeUnavailableReason(r,100000)==r.reason);
+   Check("native failure is localized for the chart",StringFind(ICTDashboardText(ICTRangeUnavailableReason(r)),"MTF chưa đủ cặp đỉnh / đáy")>=0);
+   r.valid=true;
+   Check("matching current snapshot is ready",ICTRangeSnapshotReady(r,100000) && ICTRangeUnavailableReason(r,100000)=="");
+   Check("an old valid snapshot is not current",!ICTRangeSnapshotReady(r,100300) &&
+      ICTRangeUnavailableReason(r,100300)=="Native range snapshot does not match latest closed LTF");
+   r.technical_ready=true;
+   ICTRangeApplyDecision(r,0,65,"RISK FILTER FAIL: live veto",false);
+   Check("valid native snapshot still receives a risk veto",r.reason=="RISK FILTER FAIL: live veto" && !r.technical_ready && r.proposed_action==0);
+   r.as_of=0;
+   Check("uninitialized range is never ready",!ICTRangeSnapshotReady(r));
+  }
 public static void TestSMTJournalCursorCompatibility() {
    SICTSMTJournalCursor cursor=new SICTSMTJournalCursor(); ZeroMemory(cursor);
    Check("empty SMT slot restores without a comparator",ICTNormalizeSMTJournalCursor(PERIOD_H4,100300,cursor));
@@ -6738,6 +6783,7 @@ public static void TestIndependentChartContext() {
   }
 
 public static void RunUnifiedDiagnosticFixtures() {
+   TestNativeRangeDiagnostics();
    TestSMTJournalCursorCompatibility();
    TestIndependentChartContext();
    SICTUnifiedSnapshot s=new SICTUnifiedSnapshot(); ZeroMemory(s);
@@ -6775,6 +6821,11 @@ public static void RunUnifiedDiagnosticFixtures() {
    Check("multi timeframe context precedes research even when signal data is missing",
       StringFind(ordered,"[BỐI CẢNH ĐA KHUNG]")==0 && StringFind(ordered,"[ANALYSIS]")>0 &&
       StringFind(ordered,"[ANALYSIS]")<StringFind(ordered,"[QUYẾT ĐỊNH HTF / MTF / LTF]"));
+   string health="Thanh khoản native: CHƯA SẴN SÀNG\nMTF chưa đủ cặp đỉnh / đáy đã xác nhận\n";
+   string diagnostic=ICTUnifiedDashboardBody(s,"","","","[ANALYSIS]\n",health);
+   Check("native display failure is visible before verbose context and research",
+      StringFind(diagnostic,health)>0 && StringFind(diagnostic,health)<StringFind(diagnostic,"Chế độ:") &&
+      StringFind(diagnostic,health)<StringFind(diagnostic,"[ANALYSIS]"));
    Check("downstream gates not labeled failed on missing data",StringFind(body,"HTF Chưa đánh giá / MTF Chưa đánh giá")>=0 &&
       StringFind(body,"Tín hiệu LTF: Chưa đánh giá")>=0 && StringFind(body,"Rủi ro Chưa đánh giá")>=0);
    s.signal.data_ready=true; s.signal.direction=1; s.signal.htf_pass=true; s.signal.mtf_pass=false;

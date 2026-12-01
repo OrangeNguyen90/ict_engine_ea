@@ -143,6 +143,7 @@ SICTRangeSnapshot g_range_snapshot;
 CICTRangeEngine g_range_engine;
 int g_last_range_reason=-1;
 bool g_last_range_valid=false;
+string g_last_range_detail="";
 SICTPositionRiskSnapshot g_position_risk;
 ulong g_position_risk_last_ms=0;
 int g_position_risk_page=0,g_position_risk_x=-1,g_position_risk_y=-1;
@@ -313,7 +314,7 @@ void ICTRefreshPositionRisk(const bool force=false)
 
 void ICTDrawCurrentPanel()
   {
-   ICTLiquidityObserve(g_range_snapshot,g_range_config,Enable_IRL_ERL && Show_Liquidity);
+   ICTLiquidityObserve(g_range_snapshot,g_range_config,Enable_IRL_ERL && Show_Liquidity,g_decision.as_of);
 #ifdef ICT_SMART_ENGINE
    ICTAnalyticalObserveUnified(g_unified_snapshot,g_range_snapshot,g_unified_config.ob.left,g_unified_config.ob.right,g_unified_config.structure_lookback);
 #else
@@ -351,7 +352,7 @@ void ICTDrawCurrentPanel()
    ICTRenderUnifiedDashboard(g_prefix+"ui_",g_unified_snapshot,decision,plan,g_decision.reason,
       Dashboard_Corner,Dashboard_X,Dashboard_Y,Dashboard_Width,Dashboard_Height,Dashboard_Font_Size,
       g_ict_dashboard_page,g_ict_dashboard_x,g_ict_dashboard_y,g_ict_dashboard_hidden,
-      research);
+      research,ICTRangeDisplayStatus(g_range_snapshot,g_unified_snapshot.asof,Enable_IRL_ERL && Show_Liquidity));
 #else
    if(Enable_IRL_ERL)
       ICTRenderRangeDashboard(g_prefix+"ui_",g_range_snapshot,Dashboard_Corner,
@@ -364,12 +365,25 @@ void ICTDrawCurrentPanel()
   }
 
 #ifdef ICT_SMART_ENGINE
+void ICTLogNativeRangeStatus()
+  {
+   if(!Enable_IRL_ERL) return;
+   if(g_last_range_reason==(int)g_range_snapshot.reason_code && g_last_range_valid==g_range_snapshot.valid &&
+      g_last_range_detail==g_range_snapshot.reason) return;
+   PrintFormat("ICT native range %s %s/%s/%s valid=%d code=%d asof=%s: %s",_Symbol,
+      EnumToString(g_range_config.htf),EnumToString(g_range_config.mtf),EnumToString(g_range_config.ltf),
+      (int)g_range_snapshot.valid,(int)g_range_snapshot.reason_code,
+      TimeToString(g_range_snapshot.as_of,TIME_DATE|TIME_MINUTES),g_range_snapshot.reason);
+   g_last_range_reason=(int)g_range_snapshot.reason_code; g_last_range_valid=g_range_snapshot.valid;
+   g_last_range_detail=g_range_snapshot.reason;
+  }
 void ICTRefreshUnified()
   {
    g_unified_engine.Update(_Symbol,g_unified_config); g_unified_engine.Snapshot(g_unified_snapshot);
    g_config.comparison1=g_unified_snapshot.comparison1; g_config.comparison2=g_unified_snapshot.comparison2;
    ICTAnalyzeUnifiedDecision(_Symbol,g_unified_snapshot,g_unified_config,g_config,g_scoring,Enable_IRL_ERL,
                             g_range_config,g_range_engine,g_decision,g_range_snapshot,g_unified_snapshot.signal);
+   ICTLogNativeRangeStatus();
    datetime oldest=iTime(_Symbol,g_timeframes.ltf,SignalHistoryClosedBars);
    if(oldest>0) g_signal_history.Prune(oldest,g_unified_snapshot.asof);
    if(g_unified_snapshot.valid && !g_signal_history.Observe(g_unified_snapshot.signal))
@@ -382,9 +396,7 @@ void ICTRefreshUnified()
    ICTApplyCommittedSignal(g_unified_snapshot.signal,g_decision);
    if(g_range_snapshot.schema==ICT_RANGE_SCHEMA)
      {
-      g_range_snapshot.proposed_action=(int)g_decision.priority; g_range_snapshot.score=g_decision.score;
-      g_range_snapshot.reason=g_decision.reason;
-      if(!g_decision.entry_confirmed) g_range_snapshot.technical_ready=false;
+      ICTRangeApplyDecision(g_range_snapshot,(int)g_decision.priority,g_decision.score,g_decision.reason,g_decision.entry_confirmed);
      }
    ENUM_TIMEFRAMES display_tf=(Chart_Zone_Timeframe==PERIOD_CURRENT ? (ENUM_TIMEFRAMES)_Period : Chart_Zone_Timeframe);
    ICTChartLayoutBegin(g_prefix,display_tf,ICTChartScaledFontSize(Chart_Label_Font_Size));

@@ -17,6 +17,15 @@ string IRDashboardPrice(const double p) { return p>0 ? DoubleToString(p,_Digits)
 string IRTimeframe(const ENUM_TIMEFRAMES tf)
   { if(tf==PERIOD_CURRENT) return "--"; string name=EnumToString(tf); StringReplace(name,"PERIOD_",""); return name; }
 
+string ICTRangeDisplayStatus(const SICTRangeSnapshot &s,const datetime expected_asof,const bool enabled)
+  {
+   if(!enabled) return "Thanh khoản native: đã tắt trong Inputs\n";
+   if(!ICTRangeSnapshotReady(s,expected_asof))
+      return "Thanh khoản native: CHƯA SẴN SÀNG\n"+ICTDashboardText(ICTRangeUnavailableReason(s,expected_asof))+"\n";
+   return "Thanh khoản native: "+IntegerToString(s.level_count)+" mức | "+IRTimeframe(s.ltf)+" | "+
+      TimeToString(s.as_of,TIME_DATE|TIME_MINUTES)+"\n";
+  }
+
 string ICTRangeLiquidityDetails(const SICTRangeSnapshot &s)
   {
    string source=(s.source_pool_id=="" ? "Chưa có vùng thanh khoản nguồn; chỉ có thiết lập cấu trúc / vùng giá nội bộ" :
@@ -72,7 +81,7 @@ void ICTRenderRangeLiquidityEvents(const string prefix,const SICTRangeSnapshot &
                  e.type==IR_EVENT_BREAKOUT_CONFIRMED ? clrDodgerBlue : clrDarkGoldenrod);
       string text=(external ? "ERL " : "IRL ")+IRTimeframe(e.source_tf)+" "+(e.side>0 ? "BSL " : "SSL ")+
          ICTRangeLevelEventText(e.type)+(e.type==IR_EVENT_LIQUIDITY_SWEEP ? " #"+IntegerToString(e.sweep_number) : "")+
-         " | "+IRTimeframe(e.event_tf)+" close";
+         " | "+IRTimeframe(e.event_tf)+" close | level "+IRPrice(e.level)+" | wick "+IRPrice(e.wick);
       string details=text+" | symbol "+s.symbol+" | event ID "+e.id+" | pool "+e.pool_id+" | range "+e.range_id+" | level "+IRPrice(e.level)+
          " | wick "+IRPrice(e.wick)+" at "+TimeToString(e.wick_time,TIME_DATE|TIME_MINUTES)+
          " | close "+IRPrice(e.close)+" confirmed "+TimeToString(e.confirmed_at,TIME_DATE|TIME_MINUTES);
@@ -192,7 +201,8 @@ void ICTRenderRange(const string prefix,const SICTRangeSnapshot &s,
       if(untouched)
          ink=ICTChartReadableColor(l.side>0 ? Range_Untouched_BSL_Color : Range_Untouched_SSL_Color,background,dark);
        string category=(external ? "ERL " : "IRL ")+IRTimeframe(l.timeframe)+" "+(l.side>0 ? "BSL " : "SSL ");
-       string details=category+l.name+" "+ICTRangeLevelText(l.state)+" | sweeps "+IntegerToString(l.sweep_count);
+       string details=category+l.name+" "+ICTRangeLevelText(l.state)+" | sweeps "+IntegerToString(l.sweep_count)+
+         " | "+IRPrice(l.price);
        RMContextLine(name,l.price,ink,details+" | "+l.id+" | "+l.range_id);
        RMContextMarker(label,edge,l.price,details,ink);
        ICTChartLabelBold(label,untouched);

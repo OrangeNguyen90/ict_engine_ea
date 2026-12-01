@@ -239,6 +239,29 @@ bool ICTRangeReactionTargetSafe(const int direction,const MqlRates &bar,const do
    return direction>0 ? bar.high<target : bar.low>target;
   }
 
+// Decision vetoes must not erase the detector's diagnostic on an invalid
+// snapshot. It can still contain the last observed range and old pool IDs.
+void ICTRangeApplyDecision(SICTRangeSnapshot &s,const int action,const int score,
+                           const string reason,const bool confirmed)
+  {
+   if(!s.valid || !s.range.valid || s.as_of<=0)
+     { s.proposed_action=0; s.score=0; s.technical_ready=false; return; }
+   s.proposed_action=action; s.score=score; s.reason=reason;
+   if(!confirmed) s.technical_ready=false;
+  }
+bool ICTRangeSnapshotReady(const SICTRangeSnapshot &s,const datetime expected_asof=0)
+  {
+   return s.valid && s.range.valid && s.as_of>0 &&
+      (expected_asof<=0 || s.as_of==expected_asof);
+  }
+string ICTRangeUnavailableReason(const SICTRangeSnapshot &s,const datetime expected_asof=0)
+  {
+   if(!s.valid || !s.range.valid)
+      return s.reason!="" ? s.reason : "No valid native range snapshot";
+   if(!ICTRangeSnapshotReady(s,expected_asof)) return "Native range snapshot does not match latest closed LTF";
+   return "";
+  }
+
 string ICTRangePhaseText(const ENUM_IR_PHASE p)
   {
    string names[10]={"RANGE_IDENTIFIED","ERL_APPROACH","ERL_SWEEP_CANDIDATE",

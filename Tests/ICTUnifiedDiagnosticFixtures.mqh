@@ -1,6 +1,27 @@
 #ifndef ICT_UNIFIED_DIAGNOSTIC_FIXTURES_MQH
 #define ICT_UNIFIED_DIAGNOSTIC_FIXTURES_MQH
 // Both the standalone and unified MQL test suites provide Check().
+void TestNativeRangeDiagnostics()
+  {
+   SICTRangeSnapshot r; ZeroMemory(r);
+   r.range.valid=true; r.as_of=100000; r.reason_code=IR_NO_RANGE;
+   r.reason="MTF confirmed swings unavailable | PERIOD_H4";
+   r.proposed_action=1; r.score=100; r.technical_ready=true;
+   ICTRangeApplyDecision(r,1,90,"DATA INSUFFICIENT: decision veto",true);
+   Check("invalid native snapshot retains its structural cause",r.reason=="MTF confirmed swings unavailable | PERIOD_H4" && r.reason_code==IR_NO_RANGE);
+   Check("stale range cannot retain an actionable plan",r.proposed_action==0 && r.score==0 && !r.technical_ready && !ICTRangeSnapshotReady(r,100000));
+   Check("first-touch receives the native cause",ICTRangeUnavailableReason(r,100000)==r.reason);
+   Check("native failure is localized for the chart",StringFind(ICTDashboardText(ICTRangeUnavailableReason(r)),"MTF chưa đủ cặp đỉnh / đáy")>=0);
+   r.valid=true;
+   Check("matching current snapshot is ready",ICTRangeSnapshotReady(r,100000) && ICTRangeUnavailableReason(r,100000)=="");
+   Check("an old valid snapshot is not current",!ICTRangeSnapshotReady(r,100300) &&
+      ICTRangeUnavailableReason(r,100300)=="Native range snapshot does not match latest closed LTF");
+   r.technical_ready=true;
+   ICTRangeApplyDecision(r,0,65,"RISK FILTER FAIL: live veto",false);
+   Check("valid native snapshot still receives a risk veto",r.reason=="RISK FILTER FAIL: live veto" && !r.technical_ready && r.proposed_action==0);
+   r.as_of=0;
+   Check("uninitialized range is never ready",!ICTRangeSnapshotReady(r));
+  }
 void TestSMTJournalCursorCompatibility()
   {
    SICTSMTJournalCursor cursor; ZeroMemory(cursor);
@@ -58,6 +79,7 @@ void TestIndependentChartContext()
 
 void RunUnifiedDiagnosticFixtures()
   {
+   TestNativeRangeDiagnostics();
    TestSMTJournalCursorCompatibility();
    TestIndependentChartContext();
    SICTUnifiedSnapshot s; ZeroMemory(s);
@@ -95,6 +117,11 @@ void RunUnifiedDiagnosticFixtures()
    Check("multi timeframe context precedes research even when signal data is missing",
       StringFind(ordered,"[BỐI CẢNH ĐA KHUNG]")==0 && StringFind(ordered,"[ANALYSIS]")>0 &&
       StringFind(ordered,"[ANALYSIS]")<StringFind(ordered,"[QUYẾT ĐỊNH HTF / MTF / LTF]"));
+   string health="Thanh khoản native: CHƯA SẴN SÀNG\nMTF chưa đủ cặp đỉnh / đáy đã xác nhận\n";
+   string diagnostic=ICTUnifiedDashboardBody(s,"","","","[ANALYSIS]\n",health);
+   Check("native display failure is visible before verbose context and research",
+      StringFind(diagnostic,health)>0 && StringFind(diagnostic,health)<StringFind(diagnostic,"Chế độ:") &&
+      StringFind(diagnostic,health)<StringFind(diagnostic,"[ANALYSIS]"));
    Check("downstream gates not labeled failed on missing data",StringFind(body,"HTF Chưa đánh giá / MTF Chưa đánh giá")>=0 &&
       StringFind(body,"Tín hiệu LTF: Chưa đánh giá")>=0 && StringFind(body,"Rủi ro Chưa đánh giá")>=0);
    s.signal.data_ready=true; s.signal.direction=1; s.signal.htf_pass=true; s.signal.mtf_pass=false;

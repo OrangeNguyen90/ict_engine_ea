@@ -95,7 +95,7 @@ void ICTRenderSweepFocus(const string prefix,const SICTRangeSnapshot &s,const bo
       !MathIsValidNumber(Sweep_Focus_MSS_Buffer_Ticks) || Sweep_Focus_MSS_Buffer_Ticks<0)
      { g_sweep_focus_reason="Kiểm tra Inputs Sweep_Focus"; IRReconcileLiquidityObjects(prefix,keep); return; }
    if(!s.valid || !s.range.valid)
-     { g_sweep_focus_reason="Chờ snapshot liquidity native hợp lệ"; IRReconcileLiquidityObjects(prefix,keep); return; }
+     { g_sweep_focus_reason=ICTDashboardText(ICTRangeUnavailableReason(s)); IRReconcileLiquidityObjects(prefix,keep); return; }
    if(s.ltf!=display_tf || s.ltf==PERIOD_MN1)
      { g_sweep_focus_reason="Sweep native "+IRTimeframe(s.ltf)+"; vùng hiển thị "+IRTimeframe(display_tf); IRReconcileLiquidityObjects(prefix,keep); return; }
    MqlRates rates[]; ArraySetAsSeries(rates,false);

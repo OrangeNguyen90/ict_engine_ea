@@ -2,6 +2,7 @@
 #define ICT_STATISTICAL_DASHBOARD_MQH
 #include "ICTStatisticalLearning.mqh"
 #include "ICTRangeEngine.mqh"
+#include "ICTDashboardPanel.mqh"
 
 input group "ML / DL: local price statistics (both decision EAs)"
 input bool ML_Statistics_Enable=true;
@@ -48,6 +49,7 @@ CICTRangeEngine g_liq_replay;
 MqlRates g_liq_low[],g_liq_high[],g_liq_mid[],g_liq_day[],g_liq_week[],g_liq_month[],g_liq_trend[];
 int g_liq_phase=0,g_liq_cursor=32,g_liq_next_sample=32;
 datetime g_liq_fit_bar=0;
+datetime g_liq_observed_asof=0;
 ulong g_liq_retry_ms=0;
 bool g_liq_enabled=false,g_liq_native_parity=false;
 string g_liq_reason="Chờ snapshot liquidity native";
@@ -65,11 +67,16 @@ void ICTLiquidityInit()
    ZeroMemory(g_liq_model); ZeroMemory(g_liq_metrics); ZeroMemory(g_liq_prediction);
    ZeroMemory(g_liq_native); ZeroMemory(g_liq_reference); ZeroMemory(g_liq_pair); ZeroMemory(g_liq_audit);
    ArrayResize(g_liq_samples,0); ArrayResize(g_liq_records,0); ICTLiquidityClearHistory(); g_liq_replay.Reset();
-   g_liq_phase=0; g_liq_cursor=32; g_liq_next_sample=32; g_liq_fit_bar=0; g_liq_retry_ms=0; g_liq_enabled=false;
+   g_liq_phase=0; g_liq_cursor=32; g_liq_next_sample=32; g_liq_fit_bar=0; g_liq_observed_asof=0; g_liq_retry_ms=0; g_liq_enabled=false;
    g_liq_reason="Chờ snapshot liquidity native"; g_liq_native_parity=false;
   }
-void ICTLiquidityObserve(const SICTRangeSnapshot &s,const SICTRangeConfig &c,const bool enabled)
-  { g_liq_native=s; g_liq_range_config=c; g_liq_enabled=enabled; }
+void ICTLiquidityObserve(const SICTRangeSnapshot &s,const SICTRangeConfig &c,const bool enabled,const datetime expected_asof=0)
+  {
+   g_liq_native=s; g_liq_range_config=c; g_liq_enabled=enabled; g_liq_observed_asof=expected_asof;
+   if(!enabled) { g_liq_prediction.ready=false; g_liq_reason="Thanh khoản native đã tắt trong Inputs"; }
+   else if(!ICTRangeSnapshotReady(s,expected_asof))
+     { g_liq_prediction.ready=false; g_liq_reason=ICTDashboardText(ICTRangeUnavailableReason(s,expected_asof)); }
+  }
 
 bool ICTLiquidityCopySeries(const ENUM_TIMEFRAMES tf,const datetime from,const datetime asof,
                            const int warmup,MqlRates &rates[])
@@ -234,8 +241,8 @@ void ICTLiquiditySaveEvidence()
 bool ICTLiquidityPredict()
   {
    g_liq_prediction.ready=false; ZeroMemory(g_liq_pair);
-   if(!g_liq_enabled || !g_liq_native.valid || !g_liq_native.range.valid)
-     { g_liq_reason="Chờ snapshot liquidity native hợp lệ"; return false; }
+   if(!g_liq_enabled || !ICTRangeSnapshotReady(g_liq_native,g_liq_observed_asof))
+     { g_liq_reason=ICTDashboardText(ICTRangeUnavailableReason(g_liq_native,g_liq_observed_asof)); return false; }
    if(!g_liq_model.fitted) return false;
    if(!g_liq_audit.validation_pass || !g_liq_native_parity)
      { g_liq_reason="Chưa vượt cả prior và đối chứng khoảng cách / chưa đủ lớp hiệu chỉnh, kiểm định"; return false; }
@@ -274,6 +281,12 @@ bool ICTLiquidityPredict()
 bool ICTLiquidityPump()
   {
    if(!ML_Liquidity_Enable || !g_liq_enabled) { g_liq_prediction.ready=false; return false; }
+   if(!ICTRangeSnapshotReady(g_liq_native,g_liq_observed_asof))
+     {
+      g_liq_prediction.ready=false;
+      g_liq_reason=ICTDashboardText(ICTRangeUnavailableReason(g_liq_native,g_liq_observed_asof));
+      return false;
+     }
    if(!ICTStatValidConfig(g_liq_config) || PeriodSeconds(ML_Liquidity_Trend_Timeframe)<=PeriodSeconds(g_liq_range_config.ltf) ||
       ML_Liquidity_Trend_Timeframe==PERIOD_CURRENT || g_liq_range_config.htf==PERIOD_MN1)
      { g_liq_prediction.ready=false; g_liq_reason="Kiểm tra Inputs first-touch / khung xu hướng phải lớn hơn LTF"; return false; }
@@ -353,8 +366,11 @@ string ICTLiquidityDashboardBody()
    if(!g_liq_prediction.ready)
      {
       body+=g_liq_reason+"\n";
-      if(g_liq_phase==1) body+="Replay "+IntegerToString(g_liq_cursor)+" / "+IntegerToString(ArraySize(g_liq_low))+" nến\n";
-      if(g_liq_phase==2) body+="Tiến độ học: "+IntegerToString(g_liq_metrics.progress)+"%\n";
+      if(ICTRangeSnapshotReady(g_liq_native,g_liq_observed_asof))
+        {
+         if(g_liq_phase==1) body+="Replay "+IntegerToString(g_liq_cursor)+" / "+IntegerToString(ArraySize(g_liq_low))+" nến\n";
+         if(g_liq_phase==2) body+="Tiến độ học: "+IntegerToString(g_liq_metrics.progress)+"%\n";
+        }
      }
    else
      {
@@ -544,8 +560,12 @@ string ICTStatDashboardBody()
 void ICTStatRenderBadge(const string name,const bool visible,const ENUM_BASE_CORNER corner,
                         const int x,const int y,const int panel_height)
   {
-   if((!ML_Statistics_Enable && !ML_Liquidity_Enable) || !visible) { ObjectDelete(0,name); return; }
-   if(ObjectFind(0,name)<0 && !ObjectCreate(0,name,OBJ_LABEL,0,0,0)) return;
+   if((!ML_Statistics_Enable && !ML_Liquidity_Enable) || !visible)
+     {
+      ObjectDelete(0,name);
+      for(int i=1;i<6;i++) ObjectDelete(0,name+"_row"+IntegerToString(i));
+      return;
+     }
    bool bottom=corner==CORNER_LEFT_LOWER || corner==CORNER_RIGHT_LOWER;
    bool right=corner==CORNER_RIGHT_UPPER || corner==CORNER_RIGHT_LOWER;
    bool ready=(ML_Liquidity_Enable ? g_liq_prediction.ready : g_stat_snapshot.ready);
@@ -560,7 +580,8 @@ void ICTStatRenderBadge(const string name,const bool visible,const ENUM_BASE_COR
         }
       else
         {
-         string status=(g_liq_phase==1 ? "Replay native "+IntegerToString(g_liq_cursor)+"/"+
+         bool native_ready=ICTRangeSnapshotReady(g_liq_native,g_liq_observed_asof);
+         string status=(!native_ready ? g_liq_reason : g_liq_phase==1 ? "Replay native "+IntegerToString(g_liq_cursor)+"/"+
             IntegerToString(ArraySize(g_liq_low))+" nến" : g_liq_phase==2 ?
             "Đang học "+IntegerToString(g_liq_metrics.progress)+"%" : g_liq_reason);
          text+="\nChưa có xác suất: "+status;
@@ -573,21 +594,49 @@ void ICTStatRenderBadge(const string name,const bool visible,const ENUM_BASE_COR
       text+=g_stat_snapshot.beats_baseline ? " | Brier tốt hơn" : " | chưa vượt baseline";
      }
    else text+=g_stat_phase==1 ? "Đang học "+IntegerToString(g_stat_snapshot.progress)+"%" : g_stat_snapshot.status;
-   ObjectSetInteger(0,name,OBJPROP_CORNER,corner);
-   ObjectSetInteger(0,name,OBJPROP_ANCHOR,bottom ? (right ? ANCHOR_RIGHT_LOWER : ANCHOR_LEFT_LOWER) : (right ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER));
-   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,(int)MathMax(4,x+8));
-   // Keep the badge outside the dashboard: below an upper panel or above a lower one.
-   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y+panel_height+8);
    color background=(color)ChartGetInteger(0,CHART_COLOR_BACKGROUND);
    bool dark=ICTChartLuminance(background)<0.179;
-   ObjectSetInteger(0,name,OBJPROP_COLOR,ICTChartReadableColor(ready ? clrDodgerBlue : clrDarkOrange,background,dark));
-   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,9);
-   ObjectSetInteger(0,name,OBJPROP_BACK,false);
-   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
-   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
-   ObjectSetString(0,name,OBJPROP_FONT,"Segoe UI");
-   ObjectSetString(0,name,OBJPROP_TEXT,text);
-   ObjectSetString(0,name,OBJPROP_TOOLTIP,ML_Liquidity_Enable ? ICTLiquidityDashboardBody() : ICTStatDashboardBody());
+   // Use one label per visual row: embedded line feeds on a single OBJ_LABEL
+   // do not provide the multiline layout expected by this badge.
+   TextSetFont("Segoe UI",-90,0);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS),ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS,0);
+   int margin=(int)MathMax(4,MathMin(x+8,cw-84));
+   int pixels=(int)MathMax(60,MathMin(520,cw-margin-16));
+   string source[],rows[]; int count=StringSplit(text,'\n',source);
+   for(int i=0;i<count && ArraySize(rows)<6;i++)
+     {
+      string rest=source[i];
+      while(StringLen(rest)>0 && ArraySize(rows)<6)
+        {
+         int cut=(int)MathMax(1,MathMin(63,ICTPanelFit(rest,pixels,9)));
+         if(cut<StringLen(rest))
+            for(int j=cut;j>cut/2;j--) if(StringGetCharacter(rest,j)==' ') { cut=j; break; }
+         int n=ArraySize(rows); ArrayResize(rows,n+1); rows[n]=StringSubstr(rest,0,cut);
+         rest=StringSubstr(rest,cut); StringTrimLeft(rest);
+        }
+     }
+   uint tw=0,th=0;
+   int line=(TextGetSize("Ag",tw,th) ? (int)th+3 : 18);
+   int base=(int)MathMax(4,MathMin(y+panel_height+8,ch-ArraySize(rows)*line-4));
+   string tooltip=ML_Liquidity_Enable ? ICTLiquidityDashboardBody() : ICTStatDashboardBody();
+   for(int i=0;i<6;i++)
+     {
+      string row=(i==0 ? name : name+"_row"+IntegerToString(i));
+      if(i>=ArraySize(rows)) { ObjectDelete(0,row); continue; }
+      if(ObjectFind(0,row)<0 && !ObjectCreate(0,row,OBJ_LABEL,0,0,0)) continue;
+      ObjectSetInteger(0,row,OBJPROP_CORNER,corner);
+      ObjectSetInteger(0,row,OBJPROP_ANCHOR,bottom ? (right ? ANCHOR_RIGHT_LOWER : ANCHOR_LEFT_LOWER) : (right ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER));
+      ObjectSetInteger(0,row,OBJPROP_XDISTANCE,margin);
+      ObjectSetInteger(0,row,OBJPROP_YDISTANCE,base+(bottom ? ArraySize(rows)-1-i : i)*line);
+      ObjectSetInteger(0,row,OBJPROP_COLOR,ICTChartReadableColor(ready ? clrDodgerBlue : clrDarkOrange,background,dark));
+      ObjectSetInteger(0,row,OBJPROP_FONTSIZE,9);
+      ObjectSetInteger(0,row,OBJPROP_BACK,false);
+      ObjectSetInteger(0,row,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,row,OBJPROP_HIDDEN,true);
+      ObjectSetString(0,row,OBJPROP_FONT,"Segoe UI");
+      ObjectSetString(0,row,OBJPROP_TEXT,rows[i]);
+      ObjectSetString(0,row,OBJPROP_TOOLTIP,tooltip);
+     }
   }
 
 #endif

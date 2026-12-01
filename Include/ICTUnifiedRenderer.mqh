@@ -307,9 +307,9 @@ string ICTStrongOBDetails(const SICTStrongOrderBlock &z)
       "\n"+ICTDashboardText(z.gate_reason)+(z.invalidation_reason!="" ? " | "+ICTDashboardText(z.invalidation_reason) : "");
   }
 string ICTUnifiedDashboardBody(const SICTUnifiedSnapshot &s,const string decision,const string plan,const string reason,
-                               const string research_advisory="")
+                               const string research_advisory="",const string source_status="")
   {
-   string body="[BỐI CẢNH ĐA KHUNG]\nChế độ: "+(s.frames.mode==ICT_MTF_AUTO ? "Tự động" : "Thủ công")+
+   string body="[BỐI CẢNH ĐA KHUNG]\n"+source_status+"Chế độ: "+(s.frames.mode==ICT_MTF_AUTO ? "Tự động" : "Thủ công")+
       " | "+(s.frames.status==ICT_MTF_FULL ? "3 khung" : s.frames.status==ICT_MTF_TWO_TIER ? "2 khung" : "1 khung")+"\n";
    body+="Khung hiển thị vùng: "+ICTUnifiedTF(g_ict_chart_zone_tf)+" | số vùng trùng đã ẩn: "+
          IntegerToString(g_ict_chart_zone_suppressed)+"\n";
@@ -420,11 +420,11 @@ void ICTRenderUnifiedDashboard(const string prefix,const SICTUnifiedSnapshot &s,
                                 const string plan,const string reason,const ENUM_BASE_CORNER corner,
                                 const int x,const int y,const int width,const int height,const int font,
                                 int &page,int &moved_x,int &moved_y,const bool hidden,
-                                const string research_advisory="")
+                                const string research_advisory="",const string source_status="")
   {
    string title="ICT SMART | "+s.symbol+" | Vùng "+ICTUnifiedTF(g_ict_chart_zone_tf);
    ICTRenderPagedPanel(prefix,title,decision,s.valid ? clrGold : clrLightCoral,
-      ICTUnifiedDashboardBody(s,decision,plan,reason,research_advisory),
+      ICTUnifiedDashboardBody(s,decision,plan,reason,research_advisory,source_status),
       corner,x,y,width,height,font,page,moved_x,moved_y,hidden);
   }
 #endif

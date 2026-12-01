@@ -992,12 +992,21 @@ public:
       if(m_revised) { Reject(symbol,IR_HISTORY_REVISED,"Closed history revised; reinitialize and audit replay"); return false; }
       MqlRates high[],mid[],low[];
       ArraySetAsSeries(high,false); ArraySetAsSeries(mid,false); ArraySetAsSeries(low,false);
-      if(CopyRates(symbol,c.htf,1,c.lookback,high)!=c.lookback ||
-         CopyRates(symbol,c.mtf,1,c.lookback,mid)!=c.lookback ||
-         CopyRates(symbol,c.ltf,1,c.lookback,low)!=c.lookback ||
+      // Request all tiers even while another series is downloading. Report
+      // the actual counts instead of hiding which timeframe is unavailable.
+      int high_count=CopyRates(symbol,c.htf,1,c.lookback,high);
+      int mid_count=CopyRates(symbol,c.mtf,1,c.lookback,mid);
+      int low_count=CopyRates(symbol,c.ltf,1,c.lookback,low);
+      if(high_count!=c.lookback || mid_count!=c.lookback || low_count!=c.lookback ||
          !SRMPValidDetectorRates(high,c.lookback) || !SRMPValidDetectorRates(mid,c.lookback) ||
          !SRMPValidDetectorRates(low,c.lookback))
-        { Reject(symbol,IR_DATA,"Incomplete closed HTF/MTF/LTF history"); return false; }
+        {
+         Reject(symbol,IR_DATA,"Incomplete closed HTF/MTF/LTF history | HTF "+EnumToString(c.htf)+" "+
+            IntegerToString(high_count)+"/"+IntegerToString(c.lookback)+" | MTF "+EnumToString(c.mtf)+" "+
+            IntegerToString(mid_count)+"/"+IntegerToString(c.lookback)+" | LTF "+EnumToString(c.ltf)+" "+
+            IntegerToString(low_count)+"/"+IntegerToString(c.lookback));
+         return false;
+        }
       if(Revised(m_previous_h,high) || Revised(m_previous_m,mid) || Revised(m_previous_l,low))
         { m_revised=true; Reject(symbol,IR_HISTORY_REVISED,"Broker revised observed closed candles; reset required"); return false; }
       if(m_last>0 && m_last<low[0].time)
@@ -1029,11 +1038,20 @@ public:
          int mn=ICTRangeClosedCount(mid,c.lookback,c.mtf,asof);
          SMarketStructure hs,ms,ls;
          SICTDealingRange range;
-         if(!SRMPAnalyzeStructureFromRates(high,hn,c.left,c.right,hs) ||
-            !SRMPAnalyzeStructureFromRates(mid,mn,c.left,c.right,ms) ||
-            !SRMPAnalyzeStructureFromRates(low,n,c.left,c.right,ls) ||
-            !ICTRangeFromStructure(symbol,c.htf,hs,c.min_range_ticks*tick,asof,range))
-           { if(n==c.lookback) Reject(symbol,IR_NO_RANGE,"Confirmed structural leg unavailable in retained history"); continue; }
+         string structure_error="";
+         if(!SRMPAnalyzeStructureFromRates(high,hn,c.left,c.right,hs))
+            structure_error="HTF confirmed swings unavailable | "+EnumToString(c.htf);
+         else if(!SRMPAnalyzeStructureFromRates(mid,mn,c.left,c.right,ms))
+            structure_error="MTF confirmed swings unavailable | "+EnumToString(c.mtf);
+         else if(!SRMPAnalyzeStructureFromRates(low,n,c.left,c.right,ls))
+            structure_error="LTF confirmed swings unavailable | "+EnumToString(c.ltf);
+         else if(!ICTRangeFromStructure(symbol,c.htf,hs,c.min_range_ticks*tick,asof,range))
+            structure_error="Confirmed HTF range unavailable; check pivot times and minimum width | "+EnumToString(c.htf);
+         if(structure_error!="")
+           {
+            if(n==c.lookback) Reject(symbol,IR_NO_RANGE,structure_error);
+            continue;
+           }
          SICTRangeLevel periods[8]; int used=0;
          ENUM_TIMEFRAMES frames[3]={PERIOD_D1,PERIOD_W1,PERIOD_MN1};
          string names[3]={"PD","PW","PM"};

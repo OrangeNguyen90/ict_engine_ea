@@ -1,6 +1,6 @@
 Production pure MQL algorithms and dashboard diagnostics executed through mechanical C# syntax adaptation (fixed clock, zero chart prices).
 NOT a MetaTrader runtime test or market backtest.
-UTC: 2026-11-27T03:03:33.7824019Z
+UTC: 2026-12-01T02:45:40.5085313Z
 ICTTimeframeMapper.mqh SHA256=C37D5FC59D797B2D230B8199A8FEAF38330670315B80F4E704F105510E15617D
 ICTSignalResult.mqh SHA256=0434CA6451FFA82019E59C18F683304619D8F577B3D5391D09364C22C0C3BE1E
 MarketStructure.mqh SHA256=A2EC1D46D4452C2664C942B199D822F90768EE36551B5A4C96D7F84913244291
@@ -12,10 +12,10 @@ SMTDivergenceDetector.mqh SHA256=3F40A506C9043CD9FF2626E629AB7DD7AC9FF13C14E9F7B
 FVGDetector.mqh SHA256=64290EDC22BC6F64C313D45A27A0A83B943BED727C89E95577530F84AEEDD030
 OrderBlockDetector.mqh SHA256=3EE56A8C261B07AB9BFC47867F57F8D8F6789E0DA312FDE3ACC0D9BBCD72FE94
 OrderBlockScoring.mqh SHA256=000C4E715AC69342079E527CA4D3D258C906BCD698DCA3BBFDF2D1D34FF11B5B
-ICTSweepSequence.mqh SHA256=2FB3E4841E9D2DB52F591A26F49059AC03B041EC75D466F5E4A40AA6142D92AD
+ICTSweepSequence.mqh SHA256=BDDB0D0C59A8DBC32FE3BEB667CFA14CA831FA3530B91A86C413E611124E299B
 ICTStrongOrderBlock.mqh SHA256=0A0CDF3BBAF4ECFB6C50E37E2C675C185786DE83EACAD71FE7D069F4F127936B
 ICTDynamicSMT.mqh SHA256=AC4B7DB8D4A9B1C0E3DB8958726157F65B3555A43487AE8104A7DEE2A412DBF6
-ICTRangeTypes.mqh SHA256=6B49F526232DA906657EFBC19FD8414044C8E73EA900357C2963CBD6EFFBDAF7
+ICTRangeTypes.mqh SHA256=BCA9D27542D7928706700B9C3A5AE3E7F5C5AF1902F6191D99CEFE71B80227CA
 ICTRangeEngine.mqh SHA256=00176BAC0514175FA18CE6144793542377F365473551C2B34E818EB4EDD46E2C
 ICTBalancedPriceRange.mqh SHA256=6A455A2AE30F2A4D27D5110BBFFFA95FA373E5E6B644E03B7AF80AB110383FDC
 ICTUnifiedAnalysis.mqh SHA256=689691200D06FBC47F1C81CF80ED27C0DBEBDC81EC8DF8A0C70735A84ADE5AAB
@@ -25,6 +25,7 @@ PositionPlanValidation.mqh SHA256=0D8CCD6F82D35FEAF87C51FD7E1F84E4B8A4E6F0162EB0
 ICTStatisticalLearning.mqh SHA256=895A72E94DC63E0DADE2F7DBF19186B448701602AF572BF170BB8A0BE490BAFC
 ICTSweepFocus.mqh SHA256=BDCA016984040480355A24AF7210A29E16296ADBEB9F000FBDFCE10D8066C675
 ICTAnalyticalConsensus.mqh SHA256=E8A12371A567721F9B4F80D0F43FB65A3340F847D2B0275A9FC3F6324043DBAF
+ICTPDArrayMatrix.mqh SHA256=5E81092BA8632842229DB81A9968D7EB2B0FDEC31B48AE48226E1849BA5B5933
 ICTChartLayout.mqh SHA256=A76B1DD296300846BB67161ECB22437DF71FDA770C565A258AE6FE3985189037
 ICTDashboardVietnamese.mqh SHA256=0F4D10C54A81592794A58E70B8A6C5518C9FBBB96015B8A349FCA315ECFCAF1C
 ICTUnifiedRenderer.mqh SHA256=F753E0807173DAB1038F47DB95A0E5F10EA5166950A7F06B497949BDCE8C78E3
@@ -656,4 +657,38 @@ experimental DL can be excluded without changing native rules PASS
 price opposition still defeats a weak experimental DNN PASS
 observed no-evt groups do not dilute directional evidence PASS
 early analysis never alters the original context PASS
-ICTCoreFixtures RESULT checks=627 failures=0
+PD legacy displays twelve rows and reports two omitted FAIL
+PD exact row cap does not claim truncation PASS
+PD spare MTF slots are available to fourth range row PASS
+PD excludes mitigated future and retired-range zones PASS
+PD touched zone remains eligible PASS
+PD implicit timeframe is excluded PASS
+PD stale snapshots cannot validate themselves PASS
+PD future snapshots are not current PASS
+PD different symbol is rejected PASS
+PD different LTF is rejected even at same close PASS
+PD missing terminal close is not replaced by snapshot time PASS
+PD malformed dealing range is withheld PASS
+PD fit is symmetric for bullish discount and bearish premium PASS
+PD equilibrium and outside remain distinct PASS
+PD reversed bounds and missing direction are not aligned PASS
+PD matrix does not mutate native snapshot PASS
+PD MTF displays confirmed FVG BPR and active OB PASS
+PD legacy never imports unified zones PASS
+PD stale MTF rows are withheld PASS
+PD current MTF without range reports no dealing range PASS
+PD excludes arrays formed after their tier close PASS
+PD future tier is excluded PASS
+PD mislabelled tier is excluded PASS
+PD inactive arrays do not remain displayed PASS
+PD DNN reports current horizon and directional probabilities PASS
+PD experimental DNN remains labelled PASS
+PD wrong-symbol DNN is hidden PASS
+PD wrong-timeframe DNN is hidden PASS
+PD stale forecast cannot use current analysis timestamp PASS
+PD future forecast is hidden PASS
+PD refreshed stat output cannot relabel an older deep result PASS
+PD uncalibrated forecast is hidden PASS
+PD malformed probability total is hidden PASS
+PD missing DNN retains current reason PASS
+ICTCoreFixtures RESULT checks=661 failures=1

@@ -2,7 +2,7 @@
 ; Proposed preset only. Not applied to a running terminal.
 ; Source: saved Default/chart04.chr, last write 2026-11-27 09:20:38 local.
 ; Source SHA256: 6E451DDD7244A715823887FE2C481EF8F5BF1DA86CFE0675A5B25F93BE4CA418
-; 296 saved EA inputs; no chart objects, account credentials or chart IDs.
+; 297 saved EA inputs; no chart objects, account credentials or chart IDs.
 ; Does not set chart period, F8 colors, SMA14, zoom, scrolling or eye state.
 ; Choose XAUUSD H1, attach the Smart EA, then load this file via Inputs.
 ; Chart appearance and comparison procedure: MTF_SMT_OB_GAP_MATRIX.md section 9.4.
@@ -59,6 +59,7 @@ EnableMultiSweepAnalysis=true
 SweepMode=1
 ShowSweep1=true
 ShowSweep2=true
+Sweep_Second_Maximum_Bars=90
 ShowSweep3Plus=true
 EnableSweepConnectionLine=true
 Sweep_Minimum_Bars_Between=2

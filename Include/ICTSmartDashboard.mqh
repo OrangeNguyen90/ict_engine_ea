@@ -44,17 +44,55 @@ int ICTSmartPanelHeight(const int row,const bool show_market,const bool show_ict
    return 113+2+(rows+extra_rows)*row+8;
   }
 
+int ICTSmartSweepAnchor(const SICTRangeSnapshot &s)
+  {
+   int confirmed_pair=-1,candidate_pair=-1,latest_first=-1;
+   for(int i=0;i<s.sweep_event_count;i++)
+     {
+      SICTSweepRecord e=s.sweep_events[i];
+      if(s.direction!=0 && e.side!=-s.direction) continue;
+      if(e.number==1 && e.status!=ICT_SWEEP_INVALIDATED &&
+         (latest_first<0 || e.event_time>s.sweep_events[latest_first].event_time)) latest_first=i;
+      if(e.number!=2 || e.status==ICT_SWEEP_INVALIDATED ||
+         !ICTSweepSecondWithinWindow(s,e.pool_id,e.side,e.number,Sweep_Second_Maximum_Bars)) continue;
+      if(e.status==ICT_SWEEP_CONFIRMED)
+        {
+         if(confirmed_pair<0 || e.event_time>s.sweep_events[confirmed_pair].event_time) confirmed_pair=i;
+        }
+      else if(candidate_pair<0 || e.event_time>s.sweep_events[candidate_pair].event_time) candidate_pair=i;
+     }
+   if(confirmed_pair>=0) return confirmed_pair;
+   if(candidate_pair>=0) return candidate_pair;
+   return latest_first;
+  }
+
 string ICTSmartSweepText(const SICTRangeSnapshot &s,const int number)
   {
-   int selected=-1,anchor=-1;
-   for(int i=0;i<s.sweep_event_count;i++)
-      if((s.direction==0 || s.sweep_events[i].side==-s.direction) &&
-         (anchor<0 || s.sweep_events[i].event_time>s.sweep_events[anchor].event_time)) anchor=i;
+   if(number==2 && (Sweep_Second_Maximum_Bars<1 || Sweep_Second_Maximum_Bars>2000))
+      return "Kiểm tra max nến";
+   int anchor=ICTSmartSweepAnchor(s),selected=-1;
    if(anchor>=0)
       for(int i=0;i<s.sweep_event_count;i++)
-         if(s.sweep_events[i].number==number && s.sweep_events[i].pool_id==s.sweep_events[anchor].pool_id)
-            { selected=i; break; }
-   if(selected<0) return "--";
+        {
+         SICTSweepRecord candidate=s.sweep_events[i];
+         if(candidate.pool_id!=s.sweep_events[anchor].pool_id || candidate.number!=number ||
+            candidate.status==ICT_SWEEP_INVALIDATED ||
+            (number==2 && !ICTSweepSecondWithinWindow(s,candidate.pool_id,candidate.side,
+                                                       candidate.number,Sweep_Second_Maximum_Bars))) continue;
+         if(selected<0 || candidate.event_time>s.sweep_events[selected].event_time) selected=i;
+        }
+   if(selected<0)
+     {
+      if(number!=2 || anchor<0) return "--";
+      bool expired=false;
+      for(int i=0;i<s.sweep_event_count;i++)
+         if(s.sweep_events[i].pool_id==s.sweep_events[anchor].pool_id && s.sweep_events[i].number==2 &&
+            s.sweep_events[i].status!=ICT_SWEEP_INVALIDATED &&
+            !ICTSweepSecondWithinWindow(s,s.sweep_events[i].pool_id,s.sweep_events[i].side,2,
+                                         Sweep_Second_Maximum_Bars)) expired=true;
+      return expired ? "Quá "+IntegerToString(Sweep_Second_Maximum_Bars)+" nến" :
+                       "Chưa có #2 trong "+IntegerToString(Sweep_Second_Maximum_Bars)+" nến";
+     }
    SICTSweepRecord e=s.sweep_events[selected];
    string state=e.status==ICT_SWEEP_CONFIRMED ? "CONFIRMED" :
                 (e.status==ICT_SWEEP_CANDIDATE ? "CANDIDATE" : "INVALIDATED");
@@ -68,9 +106,12 @@ string ICTSmartSweepText(const SICTRangeSnapshot &s,const int number)
             e.confirmed_at>s.sweep_events[i].confirmed_at)
             {
             int minutes=(int)((e.confirmed_at-s.sweep_events[i].confirmed_at)/60);
-            spacing=" | "+IntegerToString(minutes)+" min after #"+IntegerToString(e.number-1);
+            spacing=" | "+IntegerToString(minutes)+" min after #"+IntegerToString(e.number-1)+
+               (e.bars_after_previous>0 ? " | "+IntegerToString(e.bars_after_previous)+" nến LTF" : "");
             break;
             }
+        if(spacing=="" && e.number==2 && e.bars_after_previous>0)
+           spacing=" | "+IntegerToString(e.bars_after_previous)+" nến LTF sau #1";
         return (e.side>0 ? "BSL" : "SSL")+" SWEEP #"+IntegerToString(e.number)+
              " | "+ICTSmartTimeframe(source_tf)+" / "+ICTSmartTimeframe(s.ltf)+
              " | level "+ICTPriceLabel(e.level)+" | wick "+ICTPriceLabel(e.extreme)+spacing+

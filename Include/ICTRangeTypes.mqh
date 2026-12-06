@@ -7,7 +7,7 @@
 #define ICT_RANGE_HISTORY 64
 #define ICT_RANGE_EVENTS 256
 #define ICT_RANGE_LIQUIDITY_EVENTS 128
-#define ICT_RANGE_SCHEMA 4
+#define ICT_RANGE_SCHEMA 5
 
 enum ENUM_IR_MEMBERSHIP { IR_OUTSIDE=0, IR_INTERNAL=1, IR_BOUNDARY=2, IR_CROSSING=3 };
 enum ENUM_IR_LEVEL_STATE { IR_UNTOUCHED=0, IR_APPROACHING, IR_SWEPT, IR_BREAKOUT, IR_CONSUMED, IR_LEVEL_INVALIDATED };
@@ -201,6 +201,25 @@ struct SICTRangeSnapshot
    int proposed_action,score;
    double risk_money,volume,rr;
   };
+
+bool ICTSweepSecondWithinWindow(const SICTRangeSnapshot &s,const string pool_id,const int side,
+                                const int number,const int maximum_bars)
+  {
+   if(number!=2) return true;
+   if(pool_id=="" || (side!=1 && side!=-1) || maximum_bars<1 || maximum_bars>2000) return false;
+   int first=-1,second=-1;
+   for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+     {
+      SICTSweepRecord e=s.sweep_events[i];
+      if(e.pool_id!=pool_id || e.side!=side) continue;
+      if(e.number==1 && (first<0 || e.event_time>s.sweep_events[first].event_time)) first=i;
+      if(e.number==2 && (second<0 || e.event_time>s.sweep_events[second].event_time)) second=i;
+     }
+   if(first<0 || second<0 || s.sweep_events[first].status!=ICT_SWEEP_CONFIRMED ||
+      s.sweep_events[second].status==ICT_SWEEP_INVALIDATED) return false;
+   int bars=s.sweep_events[second].bars_after_previous;
+   return bars>0 && bars<=maximum_bars; // Unknown spacing is not evidence of a <=90-bar pair.
+  }
 
 struct SICTRangeEvent
   {

@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 using System.Text;
-public static class ICTCoreRuntime_e521e95e6b96471597ee5e365fb8cf74 {
+public static class ICTCoreRuntime_a935964776bf45ddbb8aa228435c7d9f {
  public const double DBL_MAX=double.MaxValue;
  public static double ICTNumber(object value){return Convert.ToDouble(value,System.Globalization.CultureInfo.InvariantCulture);}
  public const int PERIOD_CURRENT=0,PERIOD_M1=1,PERIOD_M2=2,PERIOD_M3=3,PERIOD_M4=4,PERIOD_M5=5,PERIOD_M6=6,PERIOD_M10=10,PERIOD_M12=12,PERIOD_M15=15,PERIOD_M20=20,PERIOD_M30=30;
@@ -44,7 +44,7 @@ public static class ICTCoreRuntime_e521e95e6b96471597ee5e365fb8cf74 {
  public static int StringCompare(string a,string b){return String.CompareOrdinal(a,b);}
  static int failures,checks;static StringBuilder log=new StringBuilder();
  public static void Check(string name,bool value){checks++;if(!value)failures++;log.AppendLine(name+(value?" PASS":" FAIL"));}
- public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
+ public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();RunICTPDArrayFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
 public const int ICT_SWEEP_SEQUENCE_MAX=32;
 public const int ICT_SWEEP_SNAPSHOT_MAX=64;
 public const int ICT_SMART_SMT_MAX=512;
@@ -53,7 +53,7 @@ public const int ICT_RANGE_ZONES=16;
 public const int ICT_RANGE_HISTORY=64;
 public const int ICT_RANGE_EVENTS=256;
 public const int ICT_RANGE_LIQUIDITY_EVENTS=128;
-public const int ICT_RANGE_SCHEMA=4;
+public const int ICT_RANGE_SCHEMA=5;
 public const int ICT_UNIFIED_SCHEMA=3;
 public const int ICT_SMART_OB_MAX=128;
 public const int ICT_SMT_PAYLOAD_VERSION=2;
@@ -1237,6 +1237,7 @@ public class SICTSweepRecord {
 public string pool_id=string.Empty;
 public int side;
 public int number;
+public int bars_after_previous;
 public int status;
 public double level;
 public double extreme;
@@ -1278,6 +1279,12 @@ public static void ICTSweepSequenceStep(SICTSweepSequence s,MqlRates bar,int sec
       !MathIsValidNumber(rejection) || rejection<0 || min_bars<1 || validation_bars<1 ||
       invalidation_closes<1) return;
    s.last_bar=bar.time;
+   bool has_confirmed_sweep=false;
+   for(int i=s.count-1;i>=0;i--)
+      if(s.events[i].status==ICT_SWEEP_CONFIRMED) { has_confirmed_sweep=true; break; }
+   if(has_confirmed_sweep) s.bars_after_confirmation++;
+   if(s.candidate && s.count>0)
+      s.events[s.count-1].bars_after_previous=s.bars_after_confirmation;
    double extreme=(s.side>0 ? bar.high : bar.low);
    double excursion=(extreme-s.level)*s.side;
    double outside=(bar.close-s.level)*s.side;
@@ -1289,7 +1296,6 @@ public static void ICTSweepSequenceStep(SICTSweepSequence s,MqlRates bar,int sec
      }
    if(!s.armed && !s.candidate)
      {
-      s.bars_after_confirmation++;
       if(s.bars_after_confirmation>=min_bars && outside<=-rejection)
          s.armed=true;
       return;
@@ -1299,6 +1305,7 @@ public static void ICTSweepSequenceStep(SICTSweepSequence s,MqlRates bar,int sec
       if(s.count>=ICT_SWEEP_SEQUENCE_MAX) { s.valid=false; return; }
       SICTSweepRecord e=new SICTSweepRecord(); ZeroMemory(e);
       e.pool_id=s.pool_id; e.side=s.side; e.number=s.count+1;
+      e.bars_after_previous=(s.count>0 ? s.bars_after_confirmation : 0);
       e.level=s.level; e.extreme=extreme; e.depth=excursion;
       e.event_time=bar.time; e.status=ICT_SWEEP_CANDIDATE;
       s.events[s.count++]=e; s.candidate=true; s.armed=false; s.candidate_age=0;
@@ -1311,6 +1318,7 @@ public static void ICTSweepSequenceStep(SICTSweepSequence s,MqlRates bar,int sec
    if(outside<0)
      {
       s.events[n].status=ICT_SWEEP_CONFIRMED;
+      if(n>0) s.events[n].bars_after_previous=s.bars_after_confirmation;
       s.events[n].confirmed_at=(actual_close>bar.time ? actual_close : bar.time+seconds);
       s.candidate=false; s.bars_after_confirmation=0; return;
      }
@@ -2134,6 +2142,23 @@ public double volume;
 public double rr;
 }
 
+
+public static bool ICTSweepSecondWithinWindow(SICTRangeSnapshot s,string pool_id,int side,int number,int maximum_bars) {
+   if(number!=2) return true;
+   if(pool_id=="" || (side!=1 && side!=-1) || maximum_bars<1 || maximum_bars>2000) return false;
+   int first=-1,second=-1;
+   for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+     {
+      SICTSweepRecord e=s.sweep_events[i];
+      if(e.pool_id!=pool_id || e.side!=side) continue;
+      if(e.number==1 && (first<0 || e.event_time>s.sweep_events[first].event_time)) first=i;
+      if(e.number==2 && (second<0 || e.event_time>s.sweep_events[second].event_time)) second=i;
+     }
+   if(first<0 || second<0 || s.sweep_events[first].status!=ICT_SWEEP_CONFIRMED ||
+      s.sweep_events[second].status==ICT_SWEEP_INVALIDATED) return false;
+   int bars=s.sweep_events[second].bars_after_previous;
+   return bars>0 && bars<=maximum_bars;
+  }
 
 public class SICTRangeEvent {
 public string range_id=string.Empty;
@@ -4489,6 +4514,141 @@ public static bool ICTAnalyticalStructureAt(MqlRates[] rates,int tf,long asof,in
   }
 
 
+
+
+
+
+
+
+
+public static string ICTPDMatrixTimeframe(int timeframe) {
+   string text=EnumToString(timeframe);
+   StringReplace(ref text,"PERIOD_","");
+   return text;
+  }
+public static string ICTPDMatrixPrice(double price) { return MathIsValidNumber(price) && price>0 ? DoubleToString(price,_Digits) : "N/A"; }
+public static bool ICTPDMatrixRangeValid(SICTDealingRange range) {
+   return range.valid && MathIsValidNumber(range.low) && MathIsValidNumber(range.high) &&
+      MathIsValidNumber(range.midpoint) && range.low>0 && range.high>range.low &&
+      range.midpoint>range.low && range.midpoint<range.high;
+  }
+public static string ICTPDMatrixPosition(SICTDealingRange range,double lower,double upper) {
+   if(!ICTPDMatrixRangeValid(range) || !MathIsValidNumber(lower) || !MathIsValidNumber(upper) ||
+      lower<=0 || upper<=lower) return "N/A";
+   return ICTRangeLocation(range,lower+(upper-lower)*0.5);
+  }
+public static string ICTPDMatrixFit(SICTDealingRange range,int direction,double lower,double upper) {
+   if(!ICTPDMatrixRangeValid(range)) return "NO DEALING RANGE";
+   string position=ICTPDMatrixPosition(range,lower,upper);
+   if(position=="N/A" || position=="OUTSIDE" || position=="EQUILIBRIUM") return position;
+   if(direction==1) return position=="DISCOUNT" ? "ALIGNED" : "COUNTER";
+   if(direction==-1) return position=="PREMIUM" ? "ALIGNED" : "COUNTER";
+   return "NO DIRECTION";
+  }
+public static string ICTPDMatrixDirection(int direction) { return direction>0 ? "BULL" : direction<0 ? "BEAR" : "NEUTRAL"; }
+public static void ICTPDMatrixAppendRow(ref string body,ref int rows,int maximum,string source,string family,int timeframe,int direction,double lower,double upper,string state,SICTDealingRange range) {
+   if(!MathIsValidNumber(lower) || !MathIsValidNumber(upper) || lower<=0 || upper<=lower ||
+      (direction!=1 && direction!=-1) || timeframe==PERIOD_CURRENT || PeriodSeconds(timeframe)<=0) return;
+   if(rows<maximum)
+      body+=source+" | "+family+" "+ICTPDMatrixTimeframe(timeframe)+" | "+ICTPDMatrixDirection(direction)+
+         " | "+ICTPDMatrixPosition(range,lower,upper)+" | "+state+" | "+
+         ICTPDMatrixFit(range,direction,lower,upper)+"\n";
+   rows++;
+  }
+public static bool ICTPDMatrixZoneReady(SICTRangeZone zone,SICTRangeSnapshot snapshot) {
+   return zone.range_id==snapshot.range.id && (zone.state==IR_FRESH || zone.state==IR_TOUCHED) &&
+      (int)zone.type>=0 && (int)zone.type<=2 && zone.confirmed_at>0 && zone.confirmed_at<=snapshot.as_of;
+  }
+public static string ICTPDMatrixBody(SICTRangeSnapshot range,SICTUnifiedSnapshot unified,bool use_unified,string symbol,int ltf,long asof) {
+   string body="[MA TRẬN PREMIUM / DISCOUNT ARRAY]\n";
+   bool clock_ready=symbol!="" && ltf!=PERIOD_CURRENT && PeriodSeconds(ltf)>0 && asof>0;
+   bool range_ready=clock_ready && ICTRangeSnapshotReady(range,asof) && range.symbol==symbol && range.ltf==ltf &&
+      ICTPDMatrixRangeValid(range.range) && range.range.confirmed_at>0 && range.range.confirmed_at<=asof;
+   bool unified_ready=clock_ready && use_unified && unified.valid && unified.symbol==symbol &&
+      unified.frames.ltf==ltf && unified.asof==asof;
+   SICTDealingRange pd_range=new SICTDealingRange(); ZeroMemory(pd_range);
+   if(range_ready)
+     {
+      pd_range=range.range;
+      body+="Dealing range "+ICTPDMatrixTimeframe(pd_range.timeframe)+" | Low "+ICTPDMatrixPrice(pd_range.low)+
+         " | EQ "+ICTPDMatrixPrice(pd_range.midpoint)+" | High "+ICTPDMatrixPrice(pd_range.high)+
+         " | Giá đóng "+ICTPDMatrixPrice(range.last_close)+" = "+
+         (MathIsValidNumber(range.last_close) && range.last_close>0 ?
+          ICTDashboardText(ICTRangeLocation(pd_range,range.last_close)) : "N/A")+"\n";
+     }
+   else body+="Dealing range: chưa có snapshot đồng bộ với nến LTF đóng\n";
+   body+="Nguồn | Array / TF | Hướng | Vị trí | Trạng thái | PD fit\n";
+   int rows=0,maximum=12,range_index=0;
+
+
+   if(range_ready)
+      for(;range_index<range.zone_count && range_index<ICT_RANGE_ZONES && rows<3;range_index++)
+        {
+         SICTRangeZone z=range.zones[range_index];
+         if(!ICTPDMatrixZoneReady(z,range)) continue;
+         ICTPDMatrixAppendRow(ref body,ref rows,maximum,"RANGE",ICTRangeZoneText(z.type),z.timeframe,z.direction,
+            z.lower,z.upper,ICTRangeZoneStateText(z.state)+" Q"+IntegerToString(z.quality),pd_range);
+        }
+   if(unified_ready)
+     {
+      for(int i=0;i<3;i++)
+        {
+         SICTTierSnapshot t=unified.tiers[i];
+         int expected_tf=(i==0 ? unified.frames.ltf : i==1 ? unified.frames.mtf : unified.frames.htf);
+         if(t.timeframe!=expected_tf || t.timeframe==PERIOD_CURRENT || t.closed_at<=0 || t.closed_at>asof) continue;
+         if(t.fvg_ready && (t.gap.status==SRMP_FVG_ACTIVE || t.gap.status==SRMP_FVG_PARTIALLY_FILLED) &&
+            t.gap.formed_time>0 && ICTBarClose(t.timeframe,t.gap.formed_time)<=t.closed_at)
+            ICTPDMatrixAppendRow(ref body,ref rows,maximum,"MTF","FVG",t.timeframe,t.gap.direction,
+               t.gap.lower,t.gap.upper,SRMPFVGStatusText(t.gap.status),pd_range);
+         if(t.bpr_ready && t.bpr.state==ICT_BPR_CONFIRMED && t.bpr.confirmed_at>0 && t.bpr.confirmed_at<=t.closed_at)
+            ICTPDMatrixAppendRow(ref body,ref rows,maximum,"MTF","BPR",t.timeframe,t.bpr.direction,
+               t.bpr.lower,t.bpr.upper,"CONFIRMED",pd_range);
+        }
+      for(int i=0;i<unified.ob_count && i<ICT_SMART_OB_MAX;i++)
+        {
+         SICTStrongOrderBlock z=unified.zones[i];
+         if(!ICTOBActive(z) || z.ob.confirmation_time<=0 || z.ob.confirmation_time>asof) continue;
+         ICTPDMatrixAppendRow(ref body,ref rows,maximum,"MTF","OB",z.timeframe,z.ob.direction,
+            z.ob.lower,z.ob.upper,ICTOBLifeText(z.life)+" Q"+IntegerToString(z.current_context_score),pd_range);
+        }
+     }
+   if(range_ready)
+      for(;range_index<range.zone_count && range_index<ICT_RANGE_ZONES;range_index++)
+        {
+         SICTRangeZone z=range.zones[range_index];
+         if(!ICTPDMatrixZoneReady(z,range)) continue;
+         ICTPDMatrixAppendRow(ref body,ref rows,maximum,"RANGE",ICTRangeZoneText(z.type),z.timeframe,z.direction,
+            z.lower,z.upper,ICTRangeZoneStateText(z.state)+" Q"+IntegerToString(z.quality),pd_range);
+        }
+   if(rows==0) body+="Chưa có FVG / OB / Breaker / BPR hợp lệ trong snapshot hiện tại\n";
+   if(rows>maximum) body+="Hiển thị 12 / "+IntegerToString(rows)+" vùng hợp lệ\n";
+   body+="PD fit là quy tắc vị trí midpoint: bullish ở Discount, bearish ở Premium; không phải xác suất đảo chiều.\n";
+   return body;
+  }
+public static string ICTPDMatrixDeepBody(SICTAnalyticalContext context,SICTAnalyticalDeepState deep,SICTStatSnapshot stat,int model_tf,string symbol,int ltf,long asof,string reason) {
+   bool context_ready=symbol!="" && asof>0 && ltf!=PERIOD_CURRENT && PeriodSeconds(ltf)>0 &&
+      context.symbol==symbol && context.asof==asof && context.ltf==ltf;
+   bool ready=context_ready && deep.ready && stat.ready && stat.calibrated && model_tf==ltf && stat.asof>0 &&
+      ICTBarClose(ltf,stat.asof)==asof && stat.horizon>=1 && stat.horizon<=24;
+   double total=0;
+   for(int i=0;i<3;i++)
+     {
+      if(!MathIsValidNumber(deep.probability[i]) || deep.probability[i]<0 || deep.probability[i]>1 ||
+         !MathIsValidNumber(stat.dl[i]) || MathAbs(stat.dl[i]-deep.probability[i])>0.000001) ready=false;
+      total+=deep.probability[i];
+     }
+   if(!MathIsValidNumber(total) || MathAbs(total-1)>0.000001) ready=false;
+   string body="DNN: "+(context_ready && !deep.ready && reason!="" ? reason :
+                        "Chưa có output hợp lệ đồng bộ với snapshot LTF")+"\n";
+   if(ready)
+      body="DNN hướng giá sau H="+IntegerToString(stat.horizon)+" nến "+ICTPDMatrixTimeframe(model_tf)+
+         ": tăng "+DoubleToString(deep.probability[0]*100,1)+"% | giảm "+DoubleToString(deep.probability[1]*100,1)+
+         "% | ngang "+DoubleToString(deep.probability[2]*100,1)+"% | "+
+         (deep.validated ? "đạt gate Brier/miền feature" : "THAM KHẢO, giảm trọng số")+"\n";
+   return body+"DL hiện tại dự báo hướng close theo OHLC; chưa được huấn luyện cho PD-array reaction hoặc sweep #2.\n";
+  }
+
+
 public static string ICTUnifiedSMTDiagnostic(SICTUnifiedSnapshot snapshot,int direction) {
    if(!snapshot.valid) return "UNAVAILABLE: shared snapshot invalid";
    if(direction!=1 && direction!=-1) return "UNKNOWN: decision direction unavailable";
@@ -6005,6 +6165,126 @@ public static void TestAnalyticalEarlyPolicy() {
    Check("observed no-evt groups do not dilute directional evidence",MathAbs(result.score-neutral_score)<1e-9 && result.groups==3);
    Check("early analysis never alters the original context",c.htf_bias==0 && c.mtf_bias==0 && c.asof==100300);
   }
+
+
+
+
+public static int PDMatrixOccurrences(string text,string needle) {
+   int count=0,position=0;
+   while((position=StringFind(text,needle,position))>=0) { count++; position+=StringLen(needle); }
+   return count;
+  }
+public static void PDMatrixFixture(SICTRangeSnapshot r,SICTUnifiedSnapshot u) {
+   ZeroMemory(r); ZeroMemory(u);
+   r.valid=true; r.symbol="TEST"; r.as_of=100300; r.ltf=PERIOD_M5; r.mtf=PERIOD_H1;
+   r.range.valid=true; r.range.id="RANGE"; r.range.low=90; r.range.high=110;
+   r.range.midpoint=100; r.range.width=20; r.range.timeframe=PERIOD_D1;
+   r.range.confirmed_at=90000; r.last_close=98; r.zone_count=14;
+   for(int i=0;i<r.zone_count;i++)
+     {
+      r.zones[i].id="Z"+IntegerToString(i); r.zones[i].range_id=r.range.id;
+      r.zones[i].type=(int)(i%3); r.zones[i].state=IR_FRESH;
+      r.zones[i].direction=1; r.zones[i].timeframe=PERIOD_H1;
+      r.zones[i].lower=94; r.zones[i].upper=96; r.zones[i].confirmed_at=99000;
+     }
+   u.valid=true; u.symbol=r.symbol; u.asof=r.as_of;
+   u.frames.ltf=PERIOD_M5; u.frames.mtf=PERIOD_H1; u.frames.htf=PERIOD_D1;
+   u.frames.status=ICT_MTF_FULL;
+  }
+public static void TestPDMatrixRowsAndFreshness() {
+   SICTRangeSnapshot r=new SICTRangeSnapshot(); SICTUnifiedSnapshot u=new SICTUnifiedSnapshot(); PDMatrixFixture(r,u);
+   string body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
+   Check("PD legacy displays twelve rows and reports two omitted",PDMatrixOccurrences(body,"RANGE | ")==12 &&
+      StringFind(body,"12 / 14")>=0 && StringFind(body,"Breaker")>=0);
+   r.zone_count=12; body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
+   Check("PD exact row cap does not claim truncation",PDMatrixOccurrences(body,"RANGE | ")==12 && StringFind(body,"12 /")<0);
+   r.zone_count=4; body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);
+   Check("PD spare MTF slots are available to fourth range row",PDMatrixOccurrences(body,"RANGE | ")==4);
+   r.zones[1].state=IR_MITIGATED; r.zones[2].confirmed_at=100301; r.zones[3].range_id="OLD";
+   body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
+   Check("PD excludes mitigated future and retired-range zones",PDMatrixOccurrences(body,"RANGE | ")==1);
+   r.zones[0].state=IR_TOUCHED;
+   Check("PD touched zone remains eligible",StringFind(ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300),"RANGE | ")>=0);
+   r.zones[0].timeframe=PERIOD_CURRENT;
+   Check("PD implicit timeframe is excluded",StringFind(ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300),"RANGE | ")<0);
+   PDMatrixFixture(r,u);
+   Check("PD stale snapshots cannot validate themselves",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100600),"RANGE | ")<0);
+   Check("PD future snapshots are not current",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100000),"RANGE | ")<0);
+   Check("PD different symbol is rejected",StringFind(ICTPDMatrixBody(r,u,true,"OTHER",PERIOD_M5,100300),"RANGE | ")<0);
+   Check("PD different LTF is rejected even at same close",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M15,100300),"RANGE | ")<0);
+   Check("PD missing terminal close is not replaced by snapshot time",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,0),"RANGE | ")<0);
+   r.range.high=r.range.low;
+   Check("PD malformed dealing range is withheld",StringFind(ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300),"RANGE | ")<0);
+   PDMatrixFixture(r,u);
+   Check("PD fit is symmetric for bullish discount and bearish premium",ICTPDMatrixFit(r.range,1,94,96)=="ALIGNED" &&
+      ICTPDMatrixFit(r.range,-1,104,106)=="ALIGNED" && ICTPDMatrixFit(r.range,1,104,106)=="COUNTER" &&
+      ICTPDMatrixFit(r.range,-1,94,96)=="COUNTER");
+   Check("PD equilibrium and outside remain distinct",ICTPDMatrixFit(r.range,1,99,101)=="EQUILIBRIUM" &&
+      ICTPDMatrixFit(r.range,-1,111,113)=="OUTSIDE");
+   Check("PD reversed bounds and missing direction are not aligned",ICTPDMatrixFit(r.range,1,96,94)=="N/A" &&
+      ICTPDMatrixFit(r.range,0,94,96)=="NO DIRECTION");
+   Check("PD matrix does not mutate native snapshot",r.range.valid && r.range.low==90 && r.range.high==110 &&
+      r.range.midpoint==100 && r.zone_count==14 && r.zones[0].state==IR_FRESH);
+  }
+public static void TestPDMatrixMTF() {
+   SICTRangeSnapshot r=new SICTRangeSnapshot(); SICTUnifiedSnapshot u=new SICTUnifiedSnapshot(); PDMatrixFixture(r,u); r.zone_count=0;
+   u.tiers[1].timeframe=PERIOD_H1; u.tiers[1].closed_at=97200; u.tiers[1].fvg_ready=true;
+   u.tiers[1].gap.status=SRMP_FVG_ACTIVE; u.tiers[1].gap.formed_time=90000;
+   u.tiers[1].gap.lower=94; u.tiers[1].gap.upper=96; u.tiers[1].gap.direction=1;
+   u.tiers[1].bpr_ready=true; u.tiers[1].bpr.state=ICT_BPR_CONFIRMED;
+   u.tiers[1].bpr.confirmed_at=97200; u.tiers[1].bpr.lower=104;
+   u.tiers[1].bpr.upper=106; u.tiers[1].bpr.direction=-1;
+   u.ob_count=1; u.zones[0].life=ICT_OB_ACTIVE; u.zones[0].timeframe=PERIOD_H1;
+   u.zones[0].ob.confirmation_time=97200; u.zones[0].ob.lower=94; u.zones[0].ob.upper=96;
+   u.zones[0].ob.direction=1;
+   string body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);
+   Check("PD MTF displays confirmed FVG BPR and active OB",PDMatrixOccurrences(body,"MTF | ")==3 &&
+      StringFind(body,"MTF | FVG")>=0 && StringFind(body,"MTF | BPR")>=0 && StringFind(body,"MTF | OB")>=0);
+   Check("PD legacy never imports unified zones",StringFind(ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300),"MTF | ")<0);
+   Check("PD stale MTF rows are withheld",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100600),"MTF | ")<0);
+   r.valid=false; body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);
+   Check("PD current MTF without range reports no dealing range",PDMatrixOccurrences(body,"MTF | ")==3 &&
+      PDMatrixOccurrences(body,"NO DEALING RANGE")==3 && StringFind(body," | Low ")<0);
+   r.valid=true; u.tiers[1].gap.formed_time=97200; u.tiers[1].bpr.confirmed_at=100000;
+   body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);
+   Check("PD excludes arrays formed after their tier close",StringFind(body,"MTF | FVG")<0 &&
+      StringFind(body,"MTF | BPR")<0 && StringFind(body,"MTF | OB")>=0);
+   u.tiers[1].gap.formed_time=90000; u.tiers[1].bpr.confirmed_at=97200; u.tiers[1].closed_at=100301;
+   Check("PD future tier is excluded",PDMatrixOccurrences(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300),"MTF | ")==1);
+   u.tiers[1].closed_at=97200; u.tiers[1].timeframe=PERIOD_M15;
+   Check("PD mislabelled tier is excluded",PDMatrixOccurrences(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300),"MTF | ")==1);
+   u.tiers[1].timeframe=PERIOD_H1; u.tiers[1].gap.status=SRMP_FVG_FULLY_FILLED;
+   u.tiers[1].bpr_ready=false; u.zones[0].life=ICT_OB_EXPIRED;
+   Check("PD inactive arrays do not remain displayed",StringFind(ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300),"MTF | ")<0);
+  }
+public static void TestPDMatrixDeep() {
+   SICTAnalyticalContext c=new SICTAnalyticalContext(); SICTAnalyticalDeepState d=new SICTAnalyticalDeepState(); SICTStatSnapshot s=new SICTStatSnapshot();
+   ZeroMemory(c); ZeroMemory(d); ZeroMemory(s);
+   c.symbol="TEST"; c.ltf=PERIOD_M5; c.asof=100300;
+   d.ready=true; d.validated=true; d.probability[0]=0.7; d.probability[1]=0.2; d.probability[2]=0.1;
+   s.ready=true; s.calibrated=true; s.asof=100000; s.horizon=4;
+   for(int i=0;i<3;i++) s.dl[i]=d.probability[i];
+   string body=ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,"");
+   Check("PD DNN reports current horizon and directional probabilities",StringFind(body,"H=4")>=0 &&
+      StringFind(body,"70.0%")>=0 && StringFind(body,"Brier")>=0 && StringFind(body,"PD-array reaction")>=0);
+   d.validated=false;
+   Check("PD experimental DNN remains labelled",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"THAM KHẢO")>=0);
+   Check("PD wrong-symbol DNN is hidden",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"OTHER",PERIOD_M5,100300,""),"%")<0);
+   Check("PD wrong-timeframe DNN is hidden",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_H1,"TEST",PERIOD_M5,100300,""),"%")<0);
+   s.asof-=300;
+   Check("PD stale forecast cannot use current analysis timestamp",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"%")<0);
+   s.asof+=600;
+   Check("PD future forecast is hidden",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"%")<0);
+   s.asof=100000; s.dl[0]=0.6;
+   Check("PD refreshed stat output cannot relabel an older deep result",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"%")<0);
+   s.dl[0]=0.7; s.calibrated=false;
+   Check("PD uncalibrated forecast is hidden",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"%")<0);
+   s.calibrated=true; d.probability[0]=0.8; s.dl[0]=0.8;
+   Check("PD malformed probability total is hidden",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,""),"%")<0);
+   d.ready=false;
+   Check("PD missing DNN retains current reason",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,"DL disabled"),"DL disabled")>=0);
+  }
+public static void RunICTPDArrayFixtures() { TestPDMatrixRowsAndFreshness(); TestPDMatrixMTF(); TestPDMatrixDeep(); }
 
 
 public class SICTChartRect {

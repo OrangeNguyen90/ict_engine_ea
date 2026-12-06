@@ -83,7 +83,7 @@ void ICTRangePack(const SICTRangeSnapshot &s,double &v[],string &t[])
    for(int i=0;i<sweep_count;i++)
      {
       SICTSweepRecord e=s.sweep_events[i]; IR_T(e.pool_id);
-      IR_P(e.side); IR_P(e.number); IR_P(e.status); IR_P(e.level); IR_P(e.extreme);
+      IR_P(e.side); IR_P(e.number); IR_P(e.bars_after_previous); IR_P(e.status); IR_P(e.level); IR_P(e.extreme);
       IR_P(e.depth); IR_P(e.event_time); IR_P(e.confirmed_at);
      }
    ArrayResize(v,n); ArrayResize(t,k);
@@ -181,7 +181,8 @@ bool ICTRangeUnpack(const double &v[],const string &t[],SICTRangeSnapshot &s)
    for(int i=0;i<s.sweep_event_count;i++)
      {
       s.sweep_events[i].pool_id=IR_S; s.sweep_events[i].side=IR_G(int);
-      s.sweep_events[i].number=IR_G(int); s.sweep_events[i].status=IR_G(ENUM_ICT_SWEEP_STATUS);
+      s.sweep_events[i].number=IR_G(int); s.sweep_events[i].bars_after_previous=IR_G(int);
+      s.sweep_events[i].status=IR_G(ENUM_ICT_SWEEP_STATUS);
       s.sweep_events[i].level=IR_G(double); s.sweep_events[i].extreme=IR_G(double);
       s.sweep_events[i].depth=IR_G(double); s.sweep_events[i].event_time=IR_G(datetime);
       s.sweep_events[i].confirmed_at=IR_G(datetime);

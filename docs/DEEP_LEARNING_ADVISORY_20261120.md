@@ -1,4 +1,4 @@
-Dashboard/chart hiện đánh dấu **SWEEP #2** chỉ khi snapshot có hai sự kiện đã xác nhận cùng `pool_id`, cùng side và cùng LTF; nhãn đưa ra giá pool, wick extreme, khung nguồn/khung sự kiện và thời gian giữa hai lần xác nhận. Hiển thị elapsed time thay vì suy số nến từ timestamp, vì phiên nghỉ/cuối tuần làm hai đại lượng khác nhau. Sequence native hiện không đặt giới hạn tối đa giữa hai sweep.
+Dashboard/chart hiển thị **SWEEP #2** khi có cùng `pool_id`, cùng side/LTF, sweep #1 đã xác nhận và #2 nằm trong `Sweep_Second_Maximum_Bars` (mặc định 90 nến LTF). Số nến được đếm từ các nến đóng native; elapsed time cũng hiển thị riêng vì phiên nghỉ/cuối tuần làm hai đại lượng khác nhau. Horizon này chỉ lọc lớp hiển thị; sequence native và gate giao dịch vẫn không giới hạn khoảng cách tối đa.
 # Phương án học sâu cho Smart EA và DecisionSupport EA
 
 Ngày tham mưu gốc: 20/11/2026; bổ sung bài toán SSL/BSL ngày 22/11/2026. Các đề xuất kiến trúc sau phần cập nhật vẫn là nghiên cứu; chưa có mô hình thắng cuộc trên dữ liệu broker.
@@ -103,7 +103,7 @@ Thứ tự hoàn thiện: **native replay/parity và nhãn first-touch → tick 
 
 ### Phân biệt sự kiện
 
-Giá chạm một mức không đồng nghĩa đã sweep mức đó. Một **test** là lần giá quay lại vùng dung sai quanh cùng pool sau khi đã rời vùng đủ xa; các nến chạm liên tiếp trong một cụm chỉ tính một test. Một **sweep** tiếp tục cần wick vượt ngưỡng penetration và nến đóng reclaim theo reducer native. Dashboard/chart hiện đánh dấu **SWEEP #2** chỉ khi snapshot có hai sự kiện đã xác nhận cùng `pool_id`, cùng side và cùng LTF; nhãn đưa ra giá pool, wick extreme, khung nguồn/khung sự kiện và số nến LTF giữa hai sweep. Khoảng cách nến được hiển thị thay vì ngụ ý hai event luôn nằm trong một horizon ngắn: sequence native hiện không đặt giới hạn tối đa giữa hai sweep.
+Giá chạm một mức không đồng nghĩa đã sweep mức đó. Một **test** là lần giá quay lại vùng dung sai quanh cùng pool sau khi đã rời vùng đủ xa; các nến chạm liên tiếp trong một cụm chỉ tính một test. Một **sweep** tiếp tục cần wick vượt ngưỡng penetration và nến đóng reclaim theo reducer native. Lớp chart/dashboard hiển thị sweep #2 cùng `pool_id`, side và LTF trong tối đa `Sweep_Second_Maximum_Bars` nến (mặc định 90) sau xác nhận #1; cặp chỉ được gọi là hoàn tất khi cả hai sweep đã xác nhận. Số nến LTF được đếm từ sequence reducer; elapsed time hiển thị riêng. Sequence native vẫn không đặt giới hạn tối đa, nên horizon này không thay đổi reducer hoặc gate giao dịch.
 
 ### Xác suất cần đo riêng
 
@@ -112,6 +112,22 @@ Không tái dùng xác suất SSL/BSL first-touch cho câu hỏi “sau sweep #1
 Feature tại t0 có thể gồm độ sâu wick #1/ATR, khoảng cách close tới pool/ATR, độ hồi/rejection, thân nến và displacement, volatility/spread, session, source timeframe, HTF bias, tuổi pool và thời gian tính từ khi pool có hiệu lực. Không đưa dữ liệu sau t0, số lần sweep tương lai hoặc kết quả nhãn vào feature. Mỗi episode là một pool-range, không lấy mọi nến làm mẫu độc lập. Chia theo thời gian có purge ít nhất H nến và group theo pool/range; so với prior theo symbol/TF, hazard theo thời gian đã trôi qua và baseline khoảng cách. Đánh giá Brier, log loss, ECE/reliability theo lớp cùng khoảng tin cậy block-bootstrap theo range; báo đủ số mẫu, censoring và coverage.
 
 **Hiện chưa có xác suất second-test/second-sweep được huấn luyện hoặc kiểm định trên broker.** Vì vậy #2 là nhãn sự kiện đã quan sát, không phải dự báo vào lệnh; không phát phần trăm hoặc suy ra xác suất thắng. Chỉ xem xét tín hiệu native sau sweep khi các gate MSS/BOS, displacement, vùng hồi và risk hiện hữu cùng đạt. Trước khi phát hành xác suất cần log dự báo trước outcome, nhiều fold walk-forward, hiệu chỉnh trên calibration riêng và cải thiện out-of-time so với baseline; nếu thiếu dữ liệu, hiển thị chờ thay vì số giả.
+
+## Nghiên cứu PD Array và ghép với DL hiện có
+
+### Phần hiển thị đã nối
+
+Dashboard ghép dealing range native với các vùng đang hoạt động và ghi vị trí midpoint ở Premium, Discount, Equilibrium hay ngoài range. Smart engine bổ sung FVG/BPR theo ba tier và Strong OB đang còn hiệu lực; legacy engine chỉ có các range zones mà snapshot của nó cung cấp. Ma trận giới hạn 12 hàng để tránh một danh sách OB dài lấn át các bằng chứng khác. Mỗi hàng có nguồn, timeframe, hướng, state và PD fit; mọi nguồn phải cùng symbol và `asof` với nến LTF đang phân tích.
+
+PD fit chỉ kiểm tra vị trí theo quy ước mô tả: bullish tại Discount, bearish tại Premium. OB, FVG và BPR vẫn là vùng giá có lifecycle riêng; không đổi chúng thành liquidity pool và không suy ra chắc chắn vùng sẽ giữ giá. Equilibrium/ngoài range không bị ép về bullish hoặc bearish.
+
+### DL nào được hiển thị và vì sao chưa phải PD-DL
+
+DNN local hiện có (`32-12-6-3`) lấy feature OHLC sáu nến, biến động, spread và pattern mask; nhãn là close tăng/giảm/ngang sau H nến (mặc định H=4). Dashboard có thể đặt ba xác suất này cạnh ma trận như ngữ cảnh hướng giá và gắn trạng thái calibration/Brier/domain. Chúng không phải xác suất chạm, phản ứng hoặc mitigation của FVG/OB/BPR, cũng không phải xác suất sweep lần hai trong cửa sổ 90 nến. Đặt chung trong dashboard không làm chúng thành cùng một estimand.
+
+Muốn huấn luyện mô hình thật cho PD Array, cần cố định tại thời điểm tạo feature: array ID/type/direction/TF, dealing-range high/low/EQ, khoảng cách chuẩn hóa theo ATR, vị trí giá, tuổi, freshness/mitigation, chất lượng/confirmation, sweep cùng pool và cấu trúc MTF/SMT đã biết lúc đó. Nhãn phải theo dõi một episode array đến horizon cố định và tách các kết quả cạnh tranh: phản ứng đạt ngưỡng trước khi mitigation/invalidation, bị xuyên/mitigate trước phản ứng, hoặc hết horizon/thiếu coverage (censored/unknown). Không tạo mẫu dương bằng cách chọn lại những vùng còn đẹp trên chart hiện tại.
+
+Đánh giá nên group theo array/pool/range để các lần chạm cùng vùng không rò rỉ qua split; dùng walk-forward theo thời gian với purge ít nhất bằng horizon; so sánh prior, logistic/GBDT và TCN causal; báo Brier, log loss, ECE/reliability, coverage, calibration interval và hiệu quả theo TF/symbol. Tách target phản ứng của array khỏi target second sweep. Chỉ hiển thị xác suất array-specific sau khi log dự báo live trước outcome, có holdout ngoài thời gian và vượt baseline; trước đó giữ ma trận theo rule-based context và nhãn DNN hướng giá chung.
 
 ## Phần tham mưu gốc ngày 20/11/2026
 

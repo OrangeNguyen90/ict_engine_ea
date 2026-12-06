@@ -10,6 +10,7 @@ struct SICTSweepRecord
   {
    string pool_id;
    int side,number; // side +1 BSL / -1 SSL
+   int bars_after_previous; // Closed LTF candles after the preceding confirmed sweep.
    ENUM_ICT_SWEEP_STATUS status;
    double level,extreme,depth;
    datetime event_time,confirmed_at;
@@ -46,6 +47,12 @@ void ICTSweepSequenceStep(SICTSweepSequence &s,const MqlRates &bar,const int sec
       !MathIsValidNumber(rejection) || rejection<0 || min_bars<1 || validation_bars<1 ||
       invalidation_closes<1) return;
    s.last_bar=bar.time;
+   bool has_confirmed_sweep=false;
+   for(int i=s.count-1;i>=0;i--)
+      if(s.events[i].status==ICT_SWEEP_CONFIRMED) { has_confirmed_sweep=true; break; }
+   if(has_confirmed_sweep) s.bars_after_confirmation++;
+   if(s.candidate && s.count>0)
+      s.events[s.count-1].bars_after_previous=s.bars_after_confirmation;
    double extreme=(s.side>0 ? bar.high : bar.low);
    double excursion=(extreme-s.level)*s.side;
    double outside=(bar.close-s.level)*s.side;
@@ -57,7 +64,6 @@ void ICTSweepSequenceStep(SICTSweepSequence &s,const MqlRates &bar,const int sec
      }
    if(!s.armed && !s.candidate)
      {
-      s.bars_after_confirmation++;
       if(s.bars_after_confirmation>=min_bars && outside<=-rejection)
          s.armed=true;
       return; // Rearm and a new sweep cannot happen on the same candle.
@@ -67,6 +73,7 @@ void ICTSweepSequenceStep(SICTSweepSequence &s,const MqlRates &bar,const int sec
       if(s.count>=ICT_SWEEP_SEQUENCE_MAX) { s.valid=false; return; }
       SICTSweepRecord e; ZeroMemory(e);
       e.pool_id=s.pool_id; e.side=s.side; e.number=s.count+1;
+      e.bars_after_previous=(s.count>0 ? s.bars_after_confirmation : 0);
       e.level=s.level; e.extreme=extreme; e.depth=excursion;
       e.event_time=bar.time; e.status=ICT_SWEEP_CANDIDATE;
       s.events[s.count++]=e; s.candidate=true; s.armed=false; s.candidate_age=0;
@@ -79,6 +86,7 @@ void ICTSweepSequenceStep(SICTSweepSequence &s,const MqlRates &bar,const int sec
    if(outside<0)
      {
       s.events[n].status=ICT_SWEEP_CONFIRMED;
+      if(n>0) s.events[n].bars_after_previous=s.bars_after_confirmation;
       s.events[n].confirmed_at=(actual_close>bar.time ? actual_close : bar.time+seconds);
       s.candidate=false; s.bars_after_confirmation=0; return;
      }

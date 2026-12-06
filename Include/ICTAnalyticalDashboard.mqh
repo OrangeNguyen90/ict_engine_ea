@@ -1,6 +1,7 @@
 #ifndef ICT_ANALYTICAL_DASHBOARD_MQH
 #define ICT_ANALYTICAL_DASHBOARD_MQH
 #include "ICTAnalyticalConsensus.mqh"
+#include "ICTPDArrayMatrix.mqh"
 #include "ICTStatisticalDashboard.mqh"
 #include "ICTDecisionEngine.mqh"
 #include "DashboardComponents.mqh"
@@ -127,6 +128,17 @@ string ICTAnalyticalDashboardBody()
    body+="Tín hiệu sớm cần xác nhận điểm vào và rủi ro ở phần quyết định native.\n";
    if(s.asof>0) body+="Nến dữ liệu: "+TimeToString(s.asof,TIME_DATE|TIME_MINUTES)+"\n";
    return body;
+  }
+
+string ICTPDArraysDashboardBody(const SICTRangeSnapshot &range,const SICTUnifiedSnapshot &unified,
+                                const bool use_unified,const ENUM_TIMEFRAMES expected_ltf)
+  {
+   datetime latest=(expected_ltf!=PERIOD_CURRENT && PeriodSeconds(expected_ltf)>0 ?
+                    iTime(_Symbol,expected_ltf,1) : 0);
+   datetime expected_asof=(latest>0 ? ICTBarClose(expected_ltf,latest) : 0);
+   return ICTPDMatrixBody(range,unified,use_unified,_Symbol,expected_ltf,expected_asof)+
+      ICTPDMatrixDeepBody(g_analysis_context,g_analysis_deep,g_stat_snapshot,g_stat_timeframe,
+                          _Symbol,expected_ltf,expected_asof,g_analysis_deep_reason);
   }
 void ICTAnalyticalRenderHistory(const string prefix)
   {

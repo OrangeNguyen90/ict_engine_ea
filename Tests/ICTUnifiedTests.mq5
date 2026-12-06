@@ -5,6 +5,7 @@
 #include "../Include/ICTUnifiedDecisionAdapter.mqh"
 #include "../Include/ICTUnifiedRenderer.mqh"
 #include "../Include/ICTAnalyticalConsensus.mqh"
+#include "../Include/ICTPDArrayMatrix.mqh"
 int failures=0,checks=0;
 void Check(const string name,const bool value)
   { checks++; if(!value) failures++; Print(name,value ? " PASS" : " FAIL"); }
@@ -12,6 +13,7 @@ void Check(const string name,const bool value)
 #include "ICTUnifiedDiagnosticFixtures.mqh"
 #include "ICTRejectionBreakerFixtures.mqh"
 #include "ICTAnalyticalFixtures.mqh"
+#include "ICTPDArrayFixtures.mqh"
 void TestChartLayout()
   {
    Check("default chart font is 75 percent rounded",ICTChartScaledFontSize(10)==8);
@@ -134,6 +136,7 @@ int OnInit()
    RunUnifiedCoreFixtures();
    RunUnifiedDiagnosticFixtures();
    RunICTAnalyticalFixtures();
+   RunICTPDArrayFixtures();
    TestICTRejectionBreakerDetectors();
    TestChartLayout();
    TestDashboardVietnamese();

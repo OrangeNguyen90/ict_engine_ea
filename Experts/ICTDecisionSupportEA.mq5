@@ -13,6 +13,7 @@
 #include "../Include/ICTMLPrediction.mqh"
 #include "../Include/ICTStatisticalDashboard.mqh"
 #include "../Include/ICTSweepFocusRenderer.mqh"
+#include "../Include/ICTSweepHistoryRenderer.mqh"
 #ifdef ICT_SMART_ENGINE
 #include "../Include/ICTDecisionBridge.mqh"
 #include "../Include/ICTSmartDashboard.mqh"
@@ -341,7 +342,15 @@ void ICTDrawCurrentPanel()
       ML_Prediction_Enable && !ML_Statistics_Enable && !ML_Liquidity_Enable && Show_Dashboard && !hidden,
       Dashboard_Corner,Dashboard_X,Dashboard_Y,Dashboard_Height);
    if(!Show_Dashboard) { ObjectsDeleteAll(0,g_prefix+"ui_"); return; }
-   string research=ICTAnalyticalDashboardBody()+ICTLiquidityDashboardBody()+ICTSweepFocusDashboardBody()+ICTStatDashboardBody()+
+   string research=ICTAnalyticalDashboardBody();
+#ifdef ICT_SMART_ENGINE
+   research+=ICTPDArraysDashboardBody(g_range_snapshot,g_unified_snapshot,true,g_timeframes.ltf);
+#else
+   SICTUnifiedSnapshot empty_unified; ZeroMemory(empty_unified);
+   research+=ICTPDArraysDashboardBody(g_range_snapshot,empty_unified,false,
+                                    Enable_IRL_ERL ? g_range_config.ltf : g_config.trigger_tf);
+#endif
+   research+=g_sweep_history_body+ICTLiquidityDashboardBody()+ICTSweepFocusDashboardBody()+ICTStatDashboardBody()+
       (ML_Prediction_Enable ? ICTMLDashboardBody(g_ml_prediction) : "");
 #ifdef ICT_SMART_ENGINE
    string decision=ICTDashboardSignalState(g_unified_snapshot.signal.state);
@@ -400,6 +409,8 @@ void ICTRefreshUnified()
      }
    ENUM_TIMEFRAMES display_tf=(Chart_Zone_Timeframe==PERIOD_CURRENT ? (ENUM_TIMEFRAMES)_Period : Chart_Zone_Timeframe);
    ICTChartLayoutBegin(g_prefix,display_tf,ICTChartScaledFontSize(Chart_Label_Font_Size));
+   ICTRenderSweepHistory(g_prefix+"sweephistory_",_Symbol,(ENUM_TIMEFRAMES)_Period,
+      Show_Liquidity && EnableLiquiditySweepDetection,g_range_config);
    if((oldest>0 && g_unified_snapshot.asof>0) || !ShowConfirmedSignals)
       g_signal_history.Render(g_prefix+"signals_",oldest,g_unified_snapshot.asof,ShowConfirmedSignals);
    if(!ICTPublishUnified(_Symbol,g_unified_snapshot)) Print("Unified analysis publication failed; consumers must reject stale snapshots");
@@ -455,6 +466,8 @@ void ICTRefresh()
 #else
    ENUM_TIMEFRAMES display_tf=(Chart_Zone_Timeframe==PERIOD_CURRENT ? (ENUM_TIMEFRAMES)_Period : Chart_Zone_Timeframe);
    ICTChartLayoutBegin(g_prefix,display_tf,ICTChartScaledFontSize(Chart_Label_Font_Size));
+   ICTRenderSweepHistory(g_prefix+"sweephistory_",_Symbol,(ENUM_TIMEFRAMES)_Period,
+      Show_Liquidity && EnableLiquiditySweepDetection,g_range_config);
 #ifdef ICT_SMART_ENGINE
    // The existing range replay uses fixed seconds for candle closes. Monthly
    // candles have variable length, so do not admit an MN1 HTF until the replay

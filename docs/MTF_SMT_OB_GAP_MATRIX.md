@@ -359,15 +359,25 @@ Mặc định breakout confirmation 2 nến, nhưng `Range_Breakout_Displacement
 
 ### 7.2. Sweep lần hai phải là hai sự kiện độc lập
 
-Reducer dùng cùng pool ID và side, yêu cầu khoảng tách và rời mức đủ rejection để rearm; không rearm rồi tạo sweep mới trên cùng nến. Mặc định `Sweep_Minimum_Bars_Between=2`, `Sweep_Validation_Window_Bars=3`, `Sweep_Rejection_Distance_Ticks=3`; các cờ hiển thị sweep #1/#2/#3+ nằm riêng.
+Reducer dùng cùng pool ID và side, yêu cầu khoảng tách và rời mức đủ rejection để rearm; không rearm rồi tạo sweep mới trên cùng nến. Mặc định `Sweep_Minimum_Bars_Between=2`, `Sweep_Validation_Window_Bars=3`, `Sweep_Rejection_Distance_Ticks=3`; các cờ hiển thị sweep #1/#2/#3+ nằm riêng. Lớp chart/dashboard có thêm `Sweep_Second_Maximum_Bars=90`: chỉ hiển thị sweep #2 khi sweep #1 cùng pool đã xác nhận và #2 nằm trong tối đa 90 nến LTF sau xác nhận #1.
 
-Một lần chạm thường sau sweep #1 chưa đủ thành sweep #2. Nhãn sequence có thể là `CANDIDATE`, `CONFIRMED` hoặc `INVALIDATED`; chỉ gọi cặp sweep đã hoàn tất khi cả #1 và #2 cùng pool, cùng side và cùng LTF đều `CONFIRMED`.
+Một lần chạm thường sau sweep #1 chưa đủ thành sweep #2. Nhãn sequence có thể là `CANDIDATE`, `CONFIRMED` hoặc `INVALIDATED`; chỉ gọi cặp sweep đã hoàn tất khi cả #1 và #2 cùng pool, cùng side và cùng LTF đều `CONFIRMED`. Horizon 90 nến là điều kiện hiển thị tham khảo; không đổi reducer, `SweepMode` hoặc gate giao dịch. Sweep #2 ngoài horizon vẫn thuộc lịch sử native nhưng không được vẽ/đưa vào cặp trên dashboard.
 
-Sequence native hiện không đặt khoảng cách tối đa giữa hai sweep. Bảng dùng `ICTSmartSweepText` hiện ghi `N min after #1`, tức chênh lệch phút giữa hai thời điểm xác nhận, **không phải số nến LTF**. Khi có nghỉ phiên, không chia số phút cho độ dài TF để suy số nến thực tế. Nguồn hiện tại ưu tiên giữ cặp #1/#2 khi giới hạn số nhãn và bổ sung giá level/wick để đọc ngữ cảnh; chưa có xác suất second-sweep được huấn luyện.
+Reducer native vẫn không đặt khoảng cách tối đa giữa hai sweep. Lớp hiển thị áp dụng horizon riêng, ghi số nến LTF thực tế giữa hai xác nhận và vẫn giữ elapsed minutes để đọc thời gian; không suy số nến từ timestamp khi có nghỉ phiên. Renderer ưu tiên giữ cặp #1/#2 khi giới hạn số nhãn và bổ sung giá level/wick; số nến LTF sau #1 hiển thị trên nhãn/tooltip và dashboard, elapsed time riêng; chưa có xác suất second-sweep được huấn luyện.
 
 Nguồn: [reducer sweep sequence](../Include/ICTSweepSequence.mqh), [range renderer](../Include/ICTRangeRenderer.mqh), [dashboard Smart](../Include/ICTSmartDashboard.mqh), [nghiên cứu second test/second sweep](DEEP_LEARNING_ADVISORY_20261120.md).
 
-### 7.3. MSS và ưu tiên H1 trên chart
+### 7.3. Ma trận PD Array và giới hạn DL hiện tại
+
+Dashboard có ma trận tối đa 12 vùng, ghép snapshot range với các vùng MTF theo cùng symbol và thời điểm `asof`. Mỗi hàng ghi nguồn/TF, loại array, hướng, vị trí midpoint so với dealing range, lifecycle và `PD fit`. Nguồn gồm FVG/OB/Breaker của range; ở Smart engine bổ sung FVG/BPR của từng tier và Strong OB còn hoạt động. Header ghi Low/EQ/High, giá đóng và vùng Premium/Discount hiện tại. Snapshot thiếu hoặc lệch thời điểm được hiển thị là chưa có dữ liệu, không giữ lại giá cũ.
+
+`PD fit` là quy tắc ngữ cảnh mô tả: bullish array trong Discount và bearish array trong Premium được ghi `ALIGNED`; trường hợp ngược chiều là `COUNTER`; quanh EQ hoặc ngoài dealing range giữ nhãn riêng. Đây không phải gate giao dịch, dự báo phản ứng hay bằng chứng một vùng sẽ giữ giá.
+
+Ma trận hiển thị DNN hiện có ở cùng ngữ cảnh nhưng không trộn đầu ra thành xác suất của array: ba lớp chỉ là hướng close tăng/giảm/ngang sau H nến của model OHLC hiện hành, kèm trạng thái đạt gate kiểm định hoặc tham khảo. Model `32-12-6-3` chưa được học feature Premium/Discount/FVG/OB/BPR native, chưa dự báo phản ứng một array và chưa dự báo sweep #2. Vì vậy không gán tỷ lệ DNN cho từng hàng PD hoặc sweep. Phương án nhãn, feature và kiểm định riêng nằm trong [nghiên cứu PD/DL](DEEP_LEARNING_ADVISORY_20261120.md).
+
+Nguồn hiển thị: [ma trận dashboard](../Include/ICTAnalyticalDashboard.mqh), [range zones](../Include/ICTRangeTypes.mqh), [MTF tiers](../Include/ICTUnifiedAnalysis.mqh), [DNN local](../Include/ICTStatisticalLearning.mqh).
+
+### 7.4. MSS và ưu tiên H1 trên chart
 
 Sweep focus dùng swing đã xác nhận trước wick, chờ nến đóng sau reclaim phá swing và displacement theo cấu hình. Nếu thiếu xu hướng trước đó phù hợp, nhãn có thể là “đã phá swing”, không gọi MSS. Hết cửa sổ chờ hoặc đóng vượt cực trị sweep tạo trạng thái hết hạn/thất bại tương ứng.
 
@@ -375,7 +385,7 @@ Sweep focus dùng swing đã xác nhận trước wick, chờ nến đóng sau r
 
 Mức BSL/SSL untouched hiện dùng nét đứt 1 px, BSL cam hổ phách, SSL xanh lam, điều chỉnh tương phản theo nền. Mô tả “đường liền 3 px” của bản 1.07 đã được thay ở bản 1.08. Xem [hướng dẫn sweep/MSS](LIQUIDITY_SWEEP_MSS_20261120.md) và [renderer focus](../Include/ICTSweepFocusRenderer.mqh).
 
-### 7.4. Bốn bài toán khác nhau
+### 7.5. Bốn bài toán khác nhau
 
 | Bài toán | Output / horizon hiện có | Trạng thái |
 | --- | --- | --- |
@@ -401,7 +411,7 @@ First-touch có gate riêng chặt hơn: model khớp pool replay/native, train/
 
 Replay chẩn đoán ngày 23/11 trên 10 symbol, mỗi symbol giữ 64 nến cuối: tổng 640 nến được đánh giá **cho mỗi TF** M5/M15/H1, tìm 130/113/109 ứng viên; tổng **352**, gồm **268 tham khảo experimental**. Đây là kết quả thuật toán trên dữ liệu MT5 xuất ra, không phải 352 lệnh, win rate hoặc ảnh chart native. [CSV kết quả](../Tests/Reports/ICT_ANALYTICAL_MARKET_20261123.csv), [JSON phạm vi và tổng](../Tests/Reports/ICT_ANALYTICAL_MARKET_20261123.json), [chẩn đoán DL](DL_SIGNAL_DIAGNOSIS_20261123.md).
 
-### 7.5. Hướng nghiên cứu có thể kiểm chứng
+### 7.6. Hướng nghiên cứu có thể kiểm chứng
 
 Ưu tiên dữ liệu và hợp đồng sự kiện trước khi tăng độ phức tạp model. TCN causal W=32 + context MTF/SMT/OB là **ứng viên đề xuất**; chưa có TCN/Transformer broker được huấn luyện và chứng minh tốt hơn trong EA. Công trình gốc về TCN cung cấp cơ sở thử một kiến trúc chuỗi, không chứng minh lợi thế trên dữ liệu tài chính của dự án. [Bai, Kolter và Koltun, 2018](https://arxiv.org/abs/1803.01271).
 
@@ -837,6 +847,7 @@ Các nguồn này xác nhận hành vi nền tảng hoặc cơ sở phương ph�
 | 26/11 — snapshot được rà soát | Ngữ cảnh sweep #2, ưu tiên cặp nhãn #1/#2 và cập nhật ma trận này theo nguồn | Report hiện có 618/618; 30 log compile sạch; không có xác suất second-sweep hay nghiệm thu runtime mới được tạo bởi lần sửa tài liệu |
 | 27/11 — so sánh hai chart H1 | Đối chiếu ảnh mẫu với hai chart XAUUSD H1 trong profile Default; tạo preset 296 Inputs và hướng dẫn chart/MA | EX5 trên đĩa khớp workspace; B chưa có expert trong bản lưu, khác scroll/shift; chưa áp dụng preset hoặc xác minh visual B |
 | 27/11 — EURUSD thiếu lớp thanh khoản | Đối chiếu ảnh EUR/XAU, 296 Inputs, log và payload; sửa lỗi che reason native, thêm chẩn đoán từng tier, kiểm tra freshness và wrap badge; sao lưu/cập nhật Smart EX5 vào terminal | `IR_NO_RANGE` được xác định ở payload EURUSD; **627/627 core**, **30 compile sạch**, hash EX5 cài đặt khớp; MT5 đang tắt, chưa có ảnh sau bản vá hoặc bằng chứng tự phục hồi cấu trúc |
+| 30/11 — sweep #2 90 nến và ma trận PD Array/DL | Hiển thị sweep #2 cùng pool tối đa 90 nến sau #1 và ghi bộ đếm lên chart/dashboard; thêm ma trận tối đa 12 FVG/OB/Breaker/BPR theo vị trí dealing range, cạnh xác suất DNN hướng giá hiện hữu với nhãn phạm vi đúng; bridge schema 5 | SHA256: `ICTSweepSequence.mqh` BDDB0D0C59A8DBC32FE3BEB667CFA14CA831FA3530B91A86C413E611124E299B; `ICTRangeTypes.mqh` 22FF1ADB67725B9AD38FC069022DCDED595443C51422C68176172B471C1E01DD; `ICTRangeBridge.mqh` 455D66BD9CB66AD0570DA026195E2E11440963039FA07CED8CE11397DB535037; `ICTRangeRenderer.mqh` BA7AFC91772A779F67B9F6FD609C4FB436A23235B7882ED651346E95799C113B; `ICTSweepFocusRenderer.mqh` A2803C682F98B32E74E0BE7DC41810CAEB94D4993129D426614BD5C005CBC2F7; `ICTSmartDashboard.mqh` 22ADF622DE06FBD35B2F1EC83C02E2B7A7526AD6E5BFDD3A7CEE65C2A499FD36; `ICTAnalyticalDashboard.mqh` 3AEAD0DA734C5FB12D050D672F1356E3F4D1F83E0854E4699929E63EF5C7C3C3; `ICTDecisionSupportEA.mq5` F11DE482BA64E9895863F9B5F5F3646CB6477D6CC4E4B003AE0932F95E4642EA. Chưa compile/test, chưa rebuild EX5 hoặc nghiệm thu chart MT5 |
 
 Các lần copy/hash trong lịch sử không xác nhận terminal đang chạy bản nào vào hiện tại. Cần đối chiếu đúng terminal, binary và Inputs tại thời điểm sử dụng.
 

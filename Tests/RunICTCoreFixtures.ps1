@@ -37,7 +37,7 @@ $modules=@(
  'SymbolCorrelationEngine.mqh','SMTSignalValidator.mqh','SMTDivergenceDetector.mqh',
  'FVGDetector.mqh','OrderBlockDetector.mqh','OrderBlockScoring.mqh',
  'ICTSweepSequence.mqh','ICTStrongOrderBlock.mqh','ICTDynamicSMT.mqh','ICTRangeTypes.mqh','ICTRangeEngine.mqh',
- 'ICTBalancedPriceRange.mqh','ICTUnifiedAnalysis.mqh','ICTUnifiedBridge.mqh','ICTPositionRisk.mqh','PositionPlanValidation.mqh','ICTStatisticalLearning.mqh','ICTSweepFocus.mqh','ICTAnalyticalConsensus.mqh')
+ 'ICTBalancedPriceRange.mqh','ICTUnifiedAnalysis.mqh','ICTUnifiedBridge.mqh','ICTPositionRisk.mqh','PositionPlanValidation.mqh','ICTStatisticalLearning.mqh','ICTSweepFocus.mqh','ICTAnalyticalConsensus.mqh','ICTPDArrayMatrix.mqh')
 $source=''
 foreach($module in $modules) {
     $part=Get-Content -LiteralPath (Join-Path $project "Include\$module") -Raw -Encoding UTF8
@@ -69,7 +69,7 @@ $diagnosticEnd=$diagnostic.IndexOf('// The final result', $diagnosticStart)
 if($diagnosticStart -lt 0 -or $diagnosticEnd -lt 0) { throw 'SMT diagnostic function not found' }
 $source+="`n"+$diagnostic.Substring($diagnosticStart,$diagnosticEnd-$diagnosticStart)
 $source+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ICTUnifiedCoreFixtures.mqh') -Raw -Encoding UTF8)
-foreach($fixture in @('ICTConfluenceLifecycleFixtures.mqh','ICTSessionLiquidityFixtures.mqh','ICTSignalJournalLiveFixtures.mqh','ICTPositionRiskFixtures.mqh','ICTStatisticalLearningFixtures.mqh','ICTSweepFocusFixtures.mqh','ICTAnalyticalFixtures.mqh')) {
+foreach($fixture in @('ICTConfluenceLifecycleFixtures.mqh','ICTSessionLiquidityFixtures.mqh','ICTSignalJournalLiveFixtures.mqh','ICTPositionRiskFixtures.mqh','ICTStatisticalLearningFixtures.mqh','ICTSweepFocusFixtures.mqh','ICTAnalyticalFixtures.mqh','ICTPDArrayFixtures.mqh')) {
     $source+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot $fixture) -Raw -Encoding UTF8)
 }
 $bridgeFixtures=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ICTUnifiedTests.mq5') -Raw -Encoding UTF8
@@ -277,7 +277,7 @@ public static class ICTCoreRuntime {
  public static int StringCompare(string a,string b){return String.CompareOrdinal(a,b);}
  static int failures,checks;static StringBuilder log=new StringBuilder();
  public static void Check(string name,bool value){checks++;if(!value)failures++;log.AppendLine(name+(value?" PASS":" FAIL"));}
- public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
+ public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();RunICTPDArrayFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
 '@
 $runtimeTypeName='ICTCoreRuntime_'+[Guid]::NewGuid().ToString('N')
 $helpers=$helpers.Replace('public static class ICTCoreRuntime {',"public static class $runtimeTypeName {")

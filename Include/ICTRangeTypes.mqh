@@ -1,6 +1,7 @@
 #ifndef ICT_RANGE_TYPES_MQH
 #define ICT_RANGE_TYPES_MQH
 #include "ICTSweepSequence.mqh"
+#include "ICTBarSnapshot.mqh"
 
 #define ICT_RANGE_LEVELS 24
 #define ICT_RANGE_ZONES 16
@@ -202,23 +203,70 @@ struct SICTRangeSnapshot
    double risk_money,volume,rr;
   };
 
+// Display-only spacing. Sum actual closed-bar counters, never elapsed time.
+// A #3 must fit the same #1-to-#N horizon, not just the #2-to-#3 interval.
+int ICTSweepBarsFromFirst(const SICTRangeSnapshot &s,const string pool_id,const int side,const int number)
+  {
+   if(pool_id=="" || (side!=1 && side!=-1) || number<1 || number>ICT_SWEEP_SEQUENCE_MAX) return -1;
+   int total=0;
+   for(int ordinal=1;ordinal<=number;ordinal++)
+     {
+      int found=-1;
+      for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+         if(s.sweep_events[i].pool_id==pool_id && s.sweep_events[i].side==side &&
+            s.sweep_events[i].number==ordinal)
+           { if(found>=0) return -1; found=i; }
+      if(found<0) return -1;
+      SICTSweepRecord e=s.sweep_events[found];
+      if(e.status==ICT_SWEEP_INVALIDATED || (ordinal<number && e.status!=ICT_SWEEP_CONFIRMED)) return -1;
+      if(ordinal>1)
+        {
+         if(e.bars_after_previous<1 || e.bars_after_previous>2147483647-total) return -1;
+         total+=e.bars_after_previous;
+        }
+     }
+   return total;
+  }
+
 bool ICTSweepSecondWithinWindow(const SICTRangeSnapshot &s,const string pool_id,const int side,
                                 const int number,const int maximum_bars)
   {
-   if(number!=2) return true;
-   if(pool_id=="" || (side!=1 && side!=-1) || maximum_bars<1 || maximum_bars>2000) return false;
-   int first=-1,second=-1;
-   for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
-     {
-      SICTSweepRecord e=s.sweep_events[i];
-      if(e.pool_id!=pool_id || e.side!=side) continue;
-      if(e.number==1 && (first<0 || e.event_time>s.sweep_events[first].event_time)) first=i;
-      if(e.number==2 && (second<0 || e.event_time>s.sweep_events[second].event_time)) second=i;
-     }
-   if(first<0 || second<0 || s.sweep_events[first].status!=ICT_SWEEP_CONFIRMED ||
-      s.sweep_events[second].status==ICT_SWEEP_INVALIDATED) return false;
-   int bars=s.sweep_events[second].bars_after_previous;
+   if(number==1) return true;
+   if(maximum_bars<1 || maximum_bars>2000) return false;
+   int bars=ICTSweepBarsFromFirst(s,pool_id,side,number);
    return bars>0 && bars<=maximum_bars; // Unknown spacing is not evidence of a <=90-bar pair.
+  }
+
+// Non-boundary pools have native liquidity events but no boundary sequence.
+// Recover their #1 from that existing evidence instead of silently hiding #2.
+int ICTSweepLiquidityFirstIndex(const SICTRangeSnapshot &s,const SICTRangeLiquidityEvent &e)
+  {
+   if(e.type!=IR_EVENT_LIQUIDITY_SWEEP || e.sweep_number<2 || e.pool_id=="" ||
+      (e.side!=1 && e.side!=-1) || e.event_tf!=s.ltf || e.confirmed_at>s.as_of ||
+      e.confirmed_at<=e.bar_time) return -1;
+   int found=-1;
+   for(int i=0;i<s.liquidity_event_count && i<ICT_RANGE_LIQUIDITY_EVENTS;i++)
+     {
+      SICTRangeLiquidityEvent prior=s.liquidity_events[i];
+      if(prior.type!=IR_EVENT_LIQUIDITY_SWEEP || prior.pool_id!=e.pool_id || prior.side!=e.side ||
+         prior.event_tf!=e.event_tf || prior.sweep_number!=1 || prior.level!=e.level ||
+         prior.confirmed_at<=prior.bar_time || prior.confirmed_at>=e.confirmed_at) continue;
+      if(found>=0) return -1; // Ambiguous identity is not a confirmed pair.
+      found=i;
+     }
+   return found;
+  }
+
+int ICTSweepClosedBarDistance(const MqlRates &rates[],const int count,const ENUM_TIMEFRAMES tf,
+                              const datetime first_confirmed,const datetime confirmed)
+  {
+   if(ArrayGetAsSeries(rates) || count<1 || count>ArraySize(rates) ||
+      first_confirmed<=0 || confirmed<=first_confirmed) return -1;
+   int n=ICTClosedPrefix(rates,count,tf,confirmed);
+   if(n<2 || !SRMPValidDetectorRates(rates,n) || ICTBarClose(tf,rates[n-1].time)!=confirmed) return -1;
+   for(int i=n-2;i>=0;i--)
+      if(ICTBarClose(tf,rates[i].time)==first_confirmed) return n-1-i;
+   return -1; // Missing endpoints must not be approximated with wall-clock bars.
   }
 
 struct SICTRangeEvent

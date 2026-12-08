@@ -188,6 +188,7 @@ bool ICTRangeUnpack(const double &v[],const string &t[],SICTRangeSnapshot &s)
       s.sweep_events[i].confirmed_at=IR_G(datetime);
       if(s.sweep_events[i].pool_id=="" || (s.sweep_events[i].side!=1 && s.sweep_events[i].side!=-1) ||
          s.sweep_events[i].number<1 || s.sweep_events[i].number>ICT_SWEEP_SEQUENCE_MAX ||
+         s.sweep_events[i].bars_after_previous<0 ||
          (int)s.sweep_events[i].status<0 || (int)s.sweep_events[i].status>2 ||
          s.sweep_events[i].level<=0 || s.sweep_events[i].depth<=0 ||
          s.sweep_events[i].event_time<=0 || s.sweep_events[i].event_time>s.as_of ||

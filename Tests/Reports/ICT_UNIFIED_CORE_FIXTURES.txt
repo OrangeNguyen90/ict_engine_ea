@@ -1,6 +1,6 @@
 Production pure MQL algorithms and dashboard diagnostics executed through mechanical C# syntax adaptation (fixed clock, zero chart prices).
 NOT a MetaTrader runtime test or market backtest.
-UTC: 2026-12-01T02:45:40.5085313Z
+UTC: 2026-12-04T13:43:29.3923106Z
 ICTTimeframeMapper.mqh SHA256=C37D5FC59D797B2D230B8199A8FEAF38330670315B80F4E704F105510E15617D
 ICTSignalResult.mqh SHA256=0434CA6451FFA82019E59C18F683304619D8F577B3D5391D09364C22C0C3BE1E
 MarketStructure.mqh SHA256=A2EC1D46D4452C2664C942B199D822F90768EE36551B5A4C96D7F84913244291
@@ -15,7 +15,8 @@ OrderBlockScoring.mqh SHA256=000C4E715AC69342079E527CA4D3D258C906BCD698DCA3BBFDF
 ICTSweepSequence.mqh SHA256=BDDB0D0C59A8DBC32FE3BEB667CFA14CA831FA3530B91A86C413E611124E299B
 ICTStrongOrderBlock.mqh SHA256=0A0CDF3BBAF4ECFB6C50E37E2C675C185786DE83EACAD71FE7D069F4F127936B
 ICTDynamicSMT.mqh SHA256=AC4B7DB8D4A9B1C0E3DB8958726157F65B3555A43487AE8104A7DEE2A412DBF6
-ICTRangeTypes.mqh SHA256=BCA9D27542D7928706700B9C3A5AE3E7F5C5AF1902F6191D99CEFE71B80227CA
+ICTRangeTypes.mqh SHA256=7337F397D896EA643288836BBA8B12AA9AC2E6E707DC2F848218E2F8C486F19B
+ICTRangeBridge.mqh SHA256=0DDB8F5841CD30BC79A6C78A795DC36993E35AAE5D8307B10DFD9650FCA10413
 ICTRangeEngine.mqh SHA256=00176BAC0514175FA18CE6144793542377F365473551C2B34E818EB4EDD46E2C
 ICTBalancedPriceRange.mqh SHA256=6A455A2AE30F2A4D27D5110BBFFFA95FA373E5E6B644E03B7AF80AB110383FDC
 ICTUnifiedAnalysis.mqh SHA256=689691200D06FBC47F1C81CF80ED27C0DBEBDC81EC8DF8A0C70735A84ADE5AAB
@@ -26,6 +27,7 @@ ICTStatisticalLearning.mqh SHA256=895A72E94DC63E0DADE2F7DBF19186B448701602AF572B
 ICTSweepFocus.mqh SHA256=BDCA016984040480355A24AF7210A29E16296ADBEB9F000FBDFCE10D8066C675
 ICTAnalyticalConsensus.mqh SHA256=E8A12371A567721F9B4F80D0F43FB65A3340F847D2B0275A9FC3F6324043DBAF
 ICTPDArrayMatrix.mqh SHA256=5E81092BA8632842229DB81A9968D7EB2B0FDEC31B48AE48226E1849BA5B5933
+ICTSweepHistory.mqh SHA256=058178D05BDD4FA3B4715C6318D42FA6228ABBE63E6EB90ADF339582F517298B
 ICTChartLayout.mqh SHA256=A76B1DD296300846BB67161ECB22437DF71FDA770C565A258AE6FE3985189037
 ICTDashboardVietnamese.mqh SHA256=0F4D10C54A81592794A58E70B8A6C5518C9FBBB96015B8A349FCA315ECFCAF1C
 ICTUnifiedRenderer.mqh SHA256=F753E0807173DAB1038F47DB95A0E5F10EA5166950A7F06B497949BDCE8C78E3
@@ -657,7 +659,7 @@ experimental DL can be excluded without changing native rules PASS
 price opposition still defeats a weak experimental DNN PASS
 observed no-evt groups do not dilute directional evidence PASS
 early analysis never alters the original context PASS
-PD legacy displays twelve rows and reports two omitted FAIL
+PD legacy displays twelve rows and reports two omitted PASS
 PD exact row cap does not claim truncation PASS
 PD spare MTF slots are available to fourth range row PASS
 PD excludes mitigated future and retired-range zones PASS
@@ -691,4 +693,51 @@ PD refreshed stat output cannot relabel an older deep result PASS
 PD uncalibrated forecast is hidden PASS
 PD malformed probability total is hidden PASS
 PD missing DNN retains current reason PASS
-ICTCoreFixtures RESULT checks=661 failures=1
+SWEEP minimum two bars rearms but cannot sweep on rearm candle PASS
+SWEEP next independent candle records exact three-bar spacing PASS
+SWEEP duplicate bar cannot advance count or spacing PASS
+SWEEP delayed reclaim at 90 includes wick from bar 89 PASS
+SWEEP wick at 90 cannot pass when reclaim closes at 91 PASS
+SWEEP native #3 at 90 sums #1-to-#2 and #2-to-#3 PASS
+SWEEP native #3 at 91 fails despite short last interval PASS
+SWEEP native spacing cannot mix pool sides PASS
+SWEEP native #3 requires confirmed preceding sweeps PASS
+SWEEP non-boundary #2 finds native #1 without boundary sequence PASS
+SWEEP non-boundary #2 measures actual closed bars FAIL
+SWEEP non-boundary #3 finds original #1 FAIL
+SWEEP native bar distance ignores weekend duration PASS
+SWEEP native bar distance distinguishes 91 PASS
+SWEEP native bar distance rejects missing confirmation endpoints PASS
+SWEEP native count ignores malformed future candles PASS
+SWEEP native count rejects duplicate closed candles PASS
+SWEEP non-boundary cannot borrow #1 from another pool PASS
+SWEEP non-boundary cannot borrow opposite-side #1 PASS
+SWEEP non-boundary cannot borrow higher-TF #1 PASS
+SWEEP false breakout cannot masquerade as first sweep PASS
+SWEEP HISTORY accepts independent chart TF without range snapshot PASS
+SWEEP HISTORY retains #2 when #1 is before visible window PASS
+SWEEP HISTORY includes #3 exactly 90 candles from #1 PASS
+SWEEP HISTORY counts source bars from first and previous PASS
+SWEEP HISTORY connection uses same pool previous wick PASS
+SWEEP HISTORY weekend gap preserves #2 ID and 90-bar #3 PASS
+SWEEP HISTORY excludes #3 at 91 bars, does not relabel it PASS
+SWEEP HISTORY excludes forming candle and ignores future OHLC PASS
+SWEEP HISTORY rejects repeated wicks before later-bar rearm PASS
+SWEEP HISTORY invalidated pool cannot emit later #2 PASS
+SWEEP HISTORY mirrored SSL triple sweep PASS
+SWEEP HISTORY MN1 confirms at calendar month boundary PASS
+SWEEP HISTORY one-slot budget prioritizes recent repeated sweep PASS
+SWEEP HISTORY #2 toggle works independently of #3 PASS
+SWEEP HISTORY all display toggles clear selection PASS
+SWEEP HISTORY HTF context excludes future reclaim PASS
+SWEEP HISTORY lower TF cannot masquerade as HTF context PASS
+SWEEP HISTORY context fixtures preserve chart evt PASS
+SWEEP HISTORY invalid closed data clears cached results PASS
+SWEEP native unknown spacing cannot pass horizon PASS
+SWEEP native spacing 90 passes horizon PASS
+SWEEP native spacing 91 fails horizon PASS
+SWEEP bridge preserves spacing and second-sweep display gate PASS
+SWEEP bridge rejects truncated schema payload PASS
+SWEEP bridge rejects previous schema PASS
+SWEEP bridge rejects negative source-candle spacing PASS
+ICTCoreFixtures RESULT checks=708 failures=2

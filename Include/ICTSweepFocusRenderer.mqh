@@ -113,8 +113,7 @@ void ICTRenderSweepFocus(const string prefix,const SICTRangeSnapshot &s,const bo
      {
       SICTRangeLiquidityEvent e=s.liquidity_events[i];
       if(!ICTSweepFocusEligible(e,s.as_of,s.liquidity_display_start,display_tf,Range_Show_IRL,Range_Show_ERL) ||
-         (e.type==IR_EVENT_LIQUIDITY_SWEEP && e.sweep_number==2 &&
-          !ICTSweepSecondWithinWindow(s,e.pool_id,e.side,e.sweep_number,Sweep_Second_Maximum_Bars)) ||
+         !IRLiquiditySweepWithinWindow(s,e) ||
          (e.sweep_number==1 && !ShowSweep1) ||
          (e.sweep_number==2 && (!ShowSweep2 || !EnableMultiSweepAnalysis)) ||
          (e.sweep_number>2 && (!ShowSweep3Plus || !EnableMultiSweepAnalysis))) continue;
@@ -164,9 +163,9 @@ void ICTRenderSweepFocus(const string prefix,const SICTRangeSnapshot &s,const bo
          ink=ICTChartReadableColor(clrSlateGray,background,dark);
       color level_ink=ICTChartReadableColor(clrDimGray,background,dark);
       string details=ICTSweepFocusDetails(v),side=(v.event.side>0 ? "BSL" : "SSL");
-      int sweep_bars=(v.event.sweep_number==2 ?
-                      IRLiquiditySweepBarsAfterPrevious(s,v.event.pool_id,v.event.side,v.event.sweep_number) : 0);
-      if(sweep_bars>0) details+="\nSweep #2 confirmed "+IntegerToString(sweep_bars)+" closed LTF bars after #1";
+      int sweep_bars=IRLiquiditySweepBarsFromFirst(s,v.event);
+      if(sweep_bars>0) details+="\nSweep #"+IntegerToString(v.event.sweep_number)+" confirmed "+
+         IntegerToString(sweep_bars)+" closed LTF bars after #1";
       ICTSweepFocusLine(level,v.anchor_time,v.event.level,v.event.wick_time,v.event.level,level_ink,3,STYLE_SOLID,details);
       ICTSweepFocusLine(stem,v.event.wick_time,v.event.level,v.event.wick_time,v.event.wick,ink,3,STYLE_SOLID,details);
       if(ObjectFind(0,arrow)<0) ObjectCreate(0,arrow,OBJ_ARROW,0,v.event.wick_time,v.event.wick);

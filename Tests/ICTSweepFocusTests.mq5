@@ -2,6 +2,7 @@
 #property description "Native sweep annotations, closed-H1 priority, causal MSS and ML/DL temporal gates. No trade requests."
 #include "../Include/ICTSweepFocus.mqh"
 #include "../Include/ICTSweepHistory.mqh"
+#include "../Include/ICTRangeBridge.mqh"
 int checks=0,failures=0;
 void Check(const string name,const bool value)
   { checks++; if(!value) failures++; Print(name,value ? " PASS" : " FAIL"); }

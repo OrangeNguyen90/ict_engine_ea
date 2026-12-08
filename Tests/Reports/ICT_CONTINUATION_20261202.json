@@ -1,0 +1,690 @@
+{
+    "SchemaVersion":  1,
+    "RecordedUtc":  "2026-12-02T01:17:19.1166793Z",
+    "Scope":  "Continuation of 2026-11-30 sweep history / PD Array additions, existing project structure",
+    "Core":  {
+                 "Checks":  687,
+                 "Failures":  0,
+                 "Report":  "Tests/Reports/ICT_UNIFIED_CORE_FIXTURES.txt",
+                 "SHA256":  "E0952CACE8BEAD35F6405147E9E6E054733615CEBE245588BC5F5CC4C2865A38",
+                 "Runtime":  "Mechanical C# adapter, not MT5"
+             },
+    "Compilation":  {
+                        "Programs":  30,
+                        "Errors":  0,
+                        "Warnings":  0,
+                        "LogTag":  "continuation_20261202",
+                        "WorkspaceMatchesIsolatedPackage":  true
+                    },
+    "MT5Runtime":  "NotRun",
+    "VisualAcceptance":  "NotRun",
+    "BrokerExecution":  "NotRun",
+    "InstalledTerminalDeployment":  "NotPerformed",
+    "Sources":  [
+                    {
+                        "Path":  "Include/AdviceBridge.mqh",
+                        "SHA256":  "BD4C5940C0A6A2EE3BF331A900095F52E7C0DC90480A13186677A54C478135E7"
+                    },
+                    {
+                        "Path":  "Include/ChartAnalysisRenderer.mqh",
+                        "SHA256":  "7504E4BF0EA142332E2D466C148830B78260A808BC431C84BD24289AB2525FD7"
+                    },
+                    {
+                        "Path":  "Include/DashboardComponents.mqh",
+                        "SHA256":  "DB762E2EB404DA4BBAD232D18528B7E0EF834B420839E3BBC2214251A4C99857"
+                    },
+                    {
+                        "Path":  "Include/EmergencyController.mqh",
+                        "SHA256":  "B43EFC204CB85DDC760B1617AAE83EB23C71CFABEE93ED51C65E9A1E3B876FCC"
+                    },
+                    {
+                        "Path":  "Include/FVGDetector.mqh",
+                        "SHA256":  "64290EDC22BC6F64C313D45A27A0A83B943BED727C89E95577530F84AEEDD030"
+                    },
+                    {
+                        "Path":  "Include/ICTAlertManager.mqh",
+                        "SHA256":  "E302539F65FB37CDF6EE58409CD699566BC6BD6646F5E45525AD00DAAC6756C4"
+                    },
+                    {
+                        "Path":  "Include/ICTAnalyticalChartRenderer.mqh",
+                        "SHA256":  "187F334314F7B9A0AF03D9D17578C9F6D75A13AB9C3ED6AD038E845FA05B757C"
+                    },
+                    {
+                        "Path":  "Include/ICTAnalyticalConsensus.mqh",
+                        "SHA256":  "E8A12371A567721F9B4F80D0F43FB65A3340F847D2B0275A9FC3F6324043DBAF"
+                    },
+                    {
+                        "Path":  "Include/ICTAnalyticalDashboard.mqh",
+                        "SHA256":  "CDFC2BC7BE36E3526AEA01D5CD4C2E4AC55C787B91005B160C594B3489F95D2D"
+                    },
+                    {
+                        "Path":  "Include/ICTBalancedPriceRange.mqh",
+                        "SHA256":  "6A455A2AE30F2A4D27D5110BBFFFA95FA373E5E6B644E03B7AF80AB110383FDC"
+                    },
+                    {
+                        "Path":  "Include/ICTBarSnapshot.mqh",
+                        "SHA256":  "22DB92AC783E2F46955D9047C1A24F7AA95BBA137E86D7B4A8488F2603154139"
+                    },
+                    {
+                        "Path":  "Include/ICTChartLayout.mqh",
+                        "SHA256":  "A76B1DD296300846BB67161ECB22437DF71FDA770C565A258AE6FE3985189037"
+                    },
+                    {
+                        "Path":  "Include/ICTChartObjects.mqh",
+                        "SHA256":  "63E48FD1418A94E90181B23C83750DFBA798EA200B27FCB4D13B1E6DCCCA20D7"
+                    },
+                    {
+                        "Path":  "Include/ICTConfluenceEngine.mqh",
+                        "SHA256":  "BBFC003CC47939E752D3E34D82D36199443DC7A095DDE599B57DEB27AC52E952"
+                    },
+                    {
+                        "Path":  "Include/ICTConfluenceScore.mqh",
+                        "SHA256":  "E3898B31B53D0A81AC85A33765D8DDDDE9FCA6B6B81219483222A222D3D9AAEE"
+                    },
+                    {
+                        "Path":  "Include/ICTDashboardPanel.mqh",
+                        "SHA256":  "63075398060D5C6643570E8A0B64FEE24556544C5E70CE324113D79468AA42A6"
+                    },
+                    {
+                        "Path":  "Include/ICTDashboardVietnamese.mqh",
+                        "SHA256":  "0F4D10C54A81592794A58E70B8A6C5518C9FBBB96015B8A349FCA315ECFCAF1C"
+                    },
+                    {
+                        "Path":  "Include/ICTDecisionBridge.mqh",
+                        "SHA256":  "D65A163B68C4D6608677DF1A469DF22F8B6E138681F182BAB22AEEEBFD5E1CB5"
+                    },
+                    {
+                        "Path":  "Include/ICTDecisionEngine.mqh",
+                        "SHA256":  "B1C352CF1FB2F24412C747248FF31CB0F00B2E583EF97DE887C67D505E36E44E"
+                    },
+                    {
+                        "Path":  "Include/ICTDecisionRenderer.mqh",
+                        "SHA256":  "4624AB2274F9D96D62EC0223F952AE2E66B422DEFFAE1CA6F90D373B5E184044"
+                    },
+                    {
+                        "Path":  "Include/ICTDynamicSMT.mqh",
+                        "SHA256":  "AC4B7DB8D4A9B1C0E3DB8958726157F65B3555A43487AE8104A7DEE2A412DBF6"
+                    },
+                    {
+                        "Path":  "Include/ICTMLPrediction.mqh",
+                        "SHA256":  "3F2984AE54EA911271BF9D8858E425C47A5FA3FB20802C7D314E72A0351FED8D"
+                    },
+                    {
+                        "Path":  "Include/ICTPDArrayMatrix.mqh",
+                        "SHA256":  "5E81092BA8632842229DB81A9968D7EB2B0FDEC31B48AE48226E1849BA5B5933"
+                    },
+                    {
+                        "Path":  "Include/ICTPositionRisk.mqh",
+                        "SHA256":  "C29AF5329356D1625CAD9D97C6DBA39997031C148E3634F0E8D7506EFD19C157"
+                    },
+                    {
+                        "Path":  "Include/ICTPositionRiskRenderer.mqh",
+                        "SHA256":  "C2DCE68CBF297CD14638D9FC58F13CCEE3EE0CE99864FB20120C34A4CEBA53CC"
+                    },
+                    {
+                        "Path":  "Include/ICTRangeBridge.mqh",
+                        "SHA256":  "0DDB8F5841CD30BC79A6C78A795DC36993E35AAE5D8307B10DFD9650FCA10413"
+                    },
+                    {
+                        "Path":  "Include/ICTRangeEngine.mqh",
+                        "SHA256":  "00176BAC0514175FA18CE6144793542377F365473551C2B34E818EB4EDD46E2C"
+                    },
+                    {
+                        "Path":  "Include/ICTRangeInputs.mqh",
+                        "SHA256":  "FD52FE4753E5F19D4BB842B3A8C6365B82A8C0007C03743A66542CAA87505751"
+                    },
+                    {
+                        "Path":  "Include/ICTRangeRenderer.mqh",
+                        "SHA256":  "BA7AFC91772A779F67B9F6FD609C4FB436A23235B7882ED651346E95799C113B"
+                    },
+                    {
+                        "Path":  "Include/ICTRangeTypes.mqh",
+                        "SHA256":  "BCA9D27542D7928706700B9C3A5AE3E7F5C5AF1902F6191D99CEFE71B80227CA"
+                    },
+                    {
+                        "Path":  "Include/ICTRejectionBreakerDetector.mqh",
+                        "SHA256":  "75A10145B965A907E7769C1700CD646CDD3A5418AA903E5D443546EE9E8E50C3"
+                    },
+                    {
+                        "Path":  "Include/ICTSessionLiquidity.mqh",
+                        "SHA256":  "82CC5D8A1D274D96809948763737A7D471EF2A4E03D3017B3C8D3B491D485996"
+                    },
+                    {
+                        "Path":  "Include/ICTSessionManager.mqh",
+                        "SHA256":  "FADA54855A739F08A86AF3328F1105383FCC1A9D47E31F1B3BE20B580883CAF1"
+                    },
+                    {
+                        "Path":  "Include/ICTSignalHistory.mqh",
+                        "SHA256":  "B2018BD4F277ADE176FD471825F99363817D3D4B55EA0974AA3C7650E00FAFBD"
+                    },
+                    {
+                        "Path":  "Include/ICTSignalResult.mqh",
+                        "SHA256":  "0434CA6451FFA82019E59C18F683304619D8F577B3D5391D09364C22C0C3BE1E"
+                    },
+                    {
+                        "Path":  "Include/ICTSmartDashboard.mqh",
+                        "SHA256":  "22ADF622DE06FBD35B2F1EC83C02E2B7A7526AD6E5BFDD3A7CEE65C2A499FD36"
+                    },
+                    {
+                        "Path":  "Include/ICTStatisticalDashboard.mqh",
+                        "SHA256":  "38661781BB5F1281F891EC8163CCF67A1B1E3EB5EF27F04E9385253A284272F4"
+                    },
+                    {
+                        "Path":  "Include/ICTStatisticalLearning.mqh",
+                        "SHA256":  "895A72E94DC63E0DADE2F7DBF19186B448701602AF572BF170BB8A0BE490BAFC"
+                    },
+                    {
+                        "Path":  "Include/ICTStrongOrderBlock.mqh",
+                        "SHA256":  "0A0CDF3BBAF4ECFB6C50E37E2C675C185786DE83EACAD71FE7D069F4F127936B"
+                    },
+                    {
+                        "Path":  "Include/ICTSweepFocus.mqh",
+                        "SHA256":  "BDCA016984040480355A24AF7210A29E16296ADBEB9F000FBDFCE10D8066C675"
+                    },
+                    {
+                        "Path":  "Include/ICTSweepFocusRenderer.mqh",
+                        "SHA256":  "A2803C682F98B32E74E0BE7DC41810CAEB94D4993129D426614BD5C005CBC2F7"
+                    },
+                    {
+                        "Path":  "Include/ICTSweepHistory.mqh",
+                        "SHA256":  "058178D05BDD4FA3B4715C6318D42FA6228ABBE63E6EB90ADF339582F517298B"
+                    },
+                    {
+                        "Path":  "Include/ICTSweepHistoryRenderer.mqh",
+                        "SHA256":  "D07D49BC105C34C525C222CA7749773AEA1CE2B922B07C2A0B8E7541A47E2408"
+                    },
+                    {
+                        "Path":  "Include/ICTSweepSequence.mqh",
+                        "SHA256":  "BDDB0D0C59A8DBC32FE3BEB667CFA14CA831FA3530B91A86C413E611124E299B"
+                    },
+                    {
+                        "Path":  "Include/ICTTimeframeMapper.mqh",
+                        "SHA256":  "C37D5FC59D797B2D230B8199A8FEAF38330670315B80F4E704F105510E15617D"
+                    },
+                    {
+                        "Path":  "Include/ICTUnifiedAnalysis.mqh",
+                        "SHA256":  "689691200D06FBC47F1C81CF80ED27C0DBEBDC81EC8DF8A0C70735A84ADE5AAB"
+                    },
+                    {
+                        "Path":  "Include/ICTUnifiedBridge.mqh",
+                        "SHA256":  "21980AEC6F01FBB54A470828350B724D22F591A4825BD5A4D1ED3B3B9AB8FAF9"
+                    },
+                    {
+                        "Path":  "Include/ICTUnifiedDecisionAdapter.mqh",
+                        "SHA256":  "290DA191D8A7E4E32456A9D20A3994CCEA2F9FD3563C19E9F8F1B81DE98DA7C9"
+                    },
+                    {
+                        "Path":  "Include/ICTUnifiedInputs.mqh",
+                        "SHA256":  "E16EAB19AD2788AF41E3D218C87B71C943BCCC5F94D6B62075343D0289154863"
+                    },
+                    {
+                        "Path":  "Include/ICTUnifiedRenderer.mqh",
+                        "SHA256":  "F753E0807173DAB1038F47DB95A0E5F10EA5166950A7F06B497949BDCE8C78E3"
+                    },
+                    {
+                        "Path":  "Include/LiquidityDetector.mqh",
+                        "SHA256":  "0EDDD9C92F2E647FDC358B81651A6C066BF75D63E89316CDBBAC0F76A264D36F"
+                    },
+                    {
+                        "Path":  "Include/MarketContext.mqh",
+                        "SHA256":  "1B6D27BE6DECB2823BE80BA5CCB03FE1B728B0971E4D8078396E980F3D198958"
+                    },
+                    {
+                        "Path":  "Include/MarketStructure.mqh",
+                        "SHA256":  "A2EC1D46D4452C2664C942B199D822F90768EE36551B5A4C96D7F84913244291"
+                    },
+                    {
+                        "Path":  "Include/OrderBlockDetector.mqh",
+                        "SHA256":  "3EE56A8C261B07AB9BFC47867F57F8D8F6789E0DA312FDE3ACC0D9BBCD72FE94"
+                    },
+                    {
+                        "Path":  "Include/OrderBlockRenderer.mqh",
+                        "SHA256":  "FE803B09262C5BAEE06B819BA11C7E0DF7B42A8240736E273F58066D10A97B55"
+                    },
+                    {
+                        "Path":  "Include/OrderBlockScoring.mqh",
+                        "SHA256":  "000C4E715AC69342079E527CA4D3D258C906BCD698DCA3BBFDF2D1D34FF11B5B"
+                    },
+                    {
+                        "Path":  "Include/OrderBlockValidator.mqh",
+                        "SHA256":  "5BDC05F324565CD8FD4C57B4ED8CB729DBBE82EF292DD610BB8C939991EB4273"
+                    },
+                    {
+                        "Path":  "Include/PositionMonitor.mqh",
+                        "SHA256":  "CB354582C468DFCD2A1814C8591C02A665357CEC44D0741BA947D380AF302D94"
+                    },
+                    {
+                        "Path":  "Include/PositionPlanValidation.mqh",
+                        "SHA256":  "0D8CCD6F82D35FEAF87C51FD7E1F84E4B8A4E6F0162EB02DB0987B2531389189"
+                    },
+                    {
+                        "Path":  "Include/ProtectionPersistence.mqh",
+                        "SHA256":  "4FF77DE6EC7FFFF3AE7631EC40A10E05BA7AF485A4099076A50F2297775D6BBE"
+                    },
+                    {
+                        "Path":  "Include/RiskBridge.mqh",
+                        "SHA256":  "40F38A996CBF1DF2BE77BFE02FEBEE3DD91A80F38A23B922220F286EBC8B92A3"
+                    },
+                    {
+                        "Path":  "Include/RiskCalculator.mqh",
+                        "SHA256":  "4C202493D2164189E2FE5B389BE95C811A24A559A5669B1A1A177D2ABBC20E08"
+                    },
+                    {
+                        "Path":  "Include/RiskTypes.mqh",
+                        "SHA256":  "1EC7E664F1CF21FD02F1D35266921428C241F6B150B12B43BE20EF6641BB099F"
+                    },
+                    {
+                        "Path":  "Include/SmartAutoPositionSLTP.mqh",
+                        "SHA256":  "FB0A40585A6E86395C8622CB5FD5C4818F6ED6C0A16BF78AC23B5AF10F614061"
+                    },
+                    {
+                        "Path":  "Include/SMTChartRenderer.mqh",
+                        "SHA256":  "468F11A6211229903D578A43C2868113376E9AA3D8EC97529A2C811EFBCB8C82"
+                    },
+                    {
+                        "Path":  "Include/SMTDivergenceDetector.mqh",
+                        "SHA256":  "3F40A506C9043CD9FF2626E629AB7DD7AC9FF13C14E9F7BFBFF48763C99CE71E"
+                    },
+                    {
+                        "Path":  "Include/SMTSignalValidator.mqh",
+                        "SHA256":  "B1E3694F71562F14D59DA6292DE2E0FDA75107824C2E5E77230D63B622D88404"
+                    },
+                    {
+                        "Path":  "Include/SymbolCorrelationEngine.mqh",
+                        "SHA256":  "2BBA200F499322E92F5959B105F83241F205D95DC3D2CD65D9B91348988A2F9D"
+                    },
+                    {
+                        "Path":  "Include/SymbolSpecification.mqh",
+                        "SHA256":  "4DF174017DC3F1B6E656D93CE5E26CDF32A9D4DB82FB870654656929EA030F91"
+                    },
+                    {
+                        "Path":  "Include/TradeAdvisor.mqh",
+                        "SHA256":  "ED9429AB86B326F86EC9A93AF772ADC9858DCB07BA01646EDF61B76EEC6FD2D5"
+                    },
+                    {
+                        "Path":  "Experts/EASmartRiskManagerPro.mq5",
+                        "SHA256":  "E027702DD259493538CCFA3BCBEDD1D4C42B0D60D7D7E664920AF5BEAD5E4E64"
+                    },
+                    {
+                        "Path":  "Experts/ICTAutoTraderEA.mq5",
+                        "SHA256":  "6138A1D5F27BE348C482EA104A10A22FDAA0D1989509B3CFD3B7AA205F84ED47"
+                    },
+                    {
+                        "Path":  "Experts/ICTDecisionSupportEA.mq5",
+                        "SHA256":  "C284687D864A25BC77B9131330604BE340A6D347B1D38A19C54A32B7058ABC1C"
+                    },
+                    {
+                        "Path":  "Experts/ICTSmartDecisionEngineEA.mq5",
+                        "SHA256":  "B802770124DF096A1046A1C24F2B0D1F46B7D728588D8E012957C07F45683118"
+                    },
+                    {
+                        "Path":  "Experts/RiskCalculationService.mq5",
+                        "SHA256":  "72A6E193A8E55B7C31AB17E779B696AFF5BA1E0358F15A61D12F12235B1C339B"
+                    },
+                    {
+                        "Path":  "Experts/RiskProtectionEA.mq5",
+                        "SHA256":  "67854560EA30A9C757A788C104E5F9A94F51E3C835D360353A1A34041DC66398"
+                    },
+                    {
+                        "Path":  "Experts/TradingAdvisoryEA.mq5",
+                        "SHA256":  "67B568C26D201A1FA880B21A709A7BA3B19AA5BC321D38042555BFA19B17AD4F"
+                    },
+                    {
+                        "Path":  "Indicators/SmartRiskDashboard.mq5",
+                        "SHA256":  "3EFAEF0046F6E8FBCF19109A65E3627CE3239EC229C1776CE6770366CEB99245"
+                    },
+                    {
+                        "Path":  "Tests/ClearICTChartObjects.mq5",
+                        "SHA256":  "8292D1E83969E927BC01CF3599FB73917745FF647A530E9A9EE8368D668B7EB3"
+                    },
+                    {
+                        "Path":  "Tests/EmergencyExecutionTestEA.mq5",
+                        "SHA256":  "020439173E16611BFD0494F143A11965AD68CE296CCC60A5C89EC66BEAF57BB0"
+                    },
+                    {
+                        "Path":  "Tests/ExportMarketCandles.mq5",
+                        "SHA256":  "899D77831DEC5B2832734F77F665FAD6752EC01C80B514BACC1A9723456C189E"
+                    },
+                    {
+                        "Path":  "Tests/ExportResearchCandles.mq5",
+                        "SHA256":  "2E0EE69432344FF8537C431AD14C24A618618276EABE4721A94AF36D6176D755"
+                    },
+                    {
+                        "Path":  "Tests/ICTAnalyticalChartReplay.mq5",
+                        "SHA256":  "4EB6037EF59167A833B1457CB72ABB90A6BFDC82937D04DBC4CBFFB16C65A60F"
+                    },
+                    {
+                        "Path":  "Tests/ICTAnalyticalFixtures.mqh",
+                        "SHA256":  "01915BF9B95B150B35A2AABC7C57CDB0F5143E8B03D0B77964DF54E1B8FAF5E8"
+                    },
+                    {
+                        "Path":  "Tests/ICTAutoTraderTesterTests.mq5",
+                        "SHA256":  "1E58A364C399EFFE0FB618B2E58F534D0A7302671730388C000F650B8A6C0557"
+                    },
+                    {
+                        "Path":  "Tests/ICTConfluenceLifecycleFixtures.mqh",
+                        "SHA256":  "B07B9A6A44B43B435DF86157D7CD2CF9E16206EF7C6EBC8BE9C8945E0A005BA9"
+                    },
+                    {
+                        "Path":  "Tests/ICTDecisionTests.mq5",
+                        "SHA256":  "605FD518EA224AEEDE52D80D793C6E1BF7B459B3BBB8074769884B50B721ACC3"
+                    },
+                    {
+                        "Path":  "Tests/ICTDetectorTests.mq5",
+                        "SHA256":  "9F8B2FE957E72EE8C6EA05B1A4A49E05A1BA3693D2610AA5D244E5C9935B7CEA"
+                    },
+                    {
+                        "Path":  "Tests/ICTMLPredictionTests.mq5",
+                        "SHA256":  "7395075E782A4FC86BC8106B011ED9EFEB3311743C354B5FE8AC1AD2FD534C0C"
+                    },
+                    {
+                        "Path":  "Tests/ICTPDArrayFixtures.mqh",
+                        "SHA256":  "2E1B939D7605E02EDCCBF797A8FB3BBA05154D7A23EE9D31BC88547C1F7599F5"
+                    },
+                    {
+                        "Path":  "Tests/ICTPositionRiskDashboardPreview.mq5",
+                        "SHA256":  "6F578B7A9A56120C4C29D1547F0D82B12DBD7781C40530775685B2473660716E"
+                    },
+                    {
+                        "Path":  "Tests/ICTPositionRiskFixtures.mqh",
+                        "SHA256":  "851F524E8D40F213E9E2503C34E5EAEBA02AE15BC3C5B3DDCF2515FD1B345533"
+                    },
+                    {
+                        "Path":  "Tests/ICTRangeReplayEA.mq5",
+                        "SHA256":  "FC8FAE7C7B99472DB66C254D7460684460E057C9CFC2B1033721E045ABC35F14"
+                    },
+                    {
+                        "Path":  "Tests/ICTRangeTests.mq5",
+                        "SHA256":  "F0469574F7F11CF8E350EB1B214F737A4AC1EF552A672D97F2A17E81BC683A55"
+                    },
+                    {
+                        "Path":  "Tests/ICTRejectionBreakerFixtures.mqh",
+                        "SHA256":  "070DB60AC2B292959AE352A22773E14B43EC12100F716CCA0F67DAD2110AAECE"
+                    },
+                    {
+                        "Path":  "Tests/ICTSessionLiquidityFixtures.mqh",
+                        "SHA256":  "5AA844901CE14AEBEC47B3A99A2BB283EF5F9139A15F8157167B822600B602BD"
+                    },
+                    {
+                        "Path":  "Tests/ICTSignalJournalLiveFixtures.mqh",
+                        "SHA256":  "FB3A6013F8E5662CA288B3D2BA73C9BE8BCF30B8A69F48BDB3F842CEB6E469E3"
+                    },
+                    {
+                        "Path":  "Tests/ICTStatisticalLearningFixtures.mqh",
+                        "SHA256":  "DAF0B11C5E8BDC717E0374CA601885737CD08E8047FD93A7A21C4810A01F1BD1"
+                    },
+                    {
+                        "Path":  "Tests/ICTStatisticalLearningTests.mq5",
+                        "SHA256":  "A8300EBB30224D261F039581BC1494C95D202A238DD9420DC59297109AD94D02"
+                    },
+                    {
+                        "Path":  "Tests/ICTSweepFocusFixtures.mqh",
+                        "SHA256":  "DD8597DDD575AAD8EDCE59C8FDF492E22B100F792152439545E2F09DBD4E0740"
+                    },
+                    {
+                        "Path":  "Tests/ICTSweepFocusTests.mq5",
+                        "SHA256":  "52736CD67C3A231CB98BBEE5D5147C4B7CB11E15C1461CB477B49070BD888DF0"
+                    },
+                    {
+                        "Path":  "Tests/ICTSweepHistoryFixtures.mqh",
+                        "SHA256":  "7E17417E8C7E33F279549CB760C76B5F730C976BF765F20138FD2EE34126E6BB"
+                    },
+                    {
+                        "Path":  "Tests/ICTUnifiedCoreFixtures.mqh",
+                        "SHA256":  "26DDB3AACA11E0EB13894307EF9A67A7BCE9A3E8F022F681ED9249C32E12B062"
+                    },
+                    {
+                        "Path":  "Tests/ICTUnifiedDiagnosticFixtures.mqh",
+                        "SHA256":  "846A79E8CF72235AF68934BD5E8FAFD8DC244914668FE83305A6CF390E3D1D1F"
+                    },
+                    {
+                        "Path":  "Tests/ICTUnifiedDiagnosticTests.mq5",
+                        "SHA256":  "981EDDFDB82DE6782FAF149BCC2766E6024AB6A89363340D58173DF2F6829262"
+                    },
+                    {
+                        "Path":  "Tests/ICTUnifiedTests.mq5",
+                        "SHA256":  "26B9291D11926724E427FC609DDA4B88355CE2CB69D068A99EBBA917EC1DB996"
+                    },
+                    {
+                        "Path":  "Tests/OBSMTEmptyProbeEA.mq5",
+                        "SHA256":  "3022BEA9045FE656A011CD0D1BC678FDA86A2A610D081893CB5589B184FF69EE"
+                    },
+                    {
+                        "Path":  "Tests/OBSMTProbeEA.mq5",
+                        "SHA256":  "EBBF7F57EE6D06BC53B77760CBB08E8DAE881543797BB5036A1EE9D993FBA98E"
+                    },
+                    {
+                        "Path":  "Tests/Phase3ProbeEA.mq5",
+                        "SHA256":  "4080CFBC4C15D291F2A644DAA1C387AC6F650108406CC964303BB8A473E72B50"
+                    },
+                    {
+                        "Path":  "Tests/ProtectionPolicyTestEA.mq5",
+                        "SHA256":  "3E10FE530D3CA847F5A60562F612BF264767A833302891775DFC3895B7F7A39C"
+                    },
+                    {
+                        "Path":  "Tests/ProtectionPolicyTests.mq5",
+                        "SHA256":  "4069FE4C494881C02A8C582792F11EC51A3C63E04B470D05DEC8BD14A8C787D9"
+                    },
+                    {
+                        "Path":  "Tests/ResetProtectionState.mq5",
+                        "SHA256":  "989606CA4448483AA7C6233DDF1BDB9F62E69EFA67D7589975C89E1ABA8E5FC1"
+                    }
+                ],
+    "Binaries":  [
+                     {
+                         "Path":  "Experts/EASmartRiskManagerPro.ex5",
+                         "SHA256":  "66752495D7544C0A6D467CADA2FD8D8AB809984E58964CD7E5696DCD7C563580",
+                         "Log":  "docs/EASmartRiskManagerPro.continuation_20261202.compile.log",
+                         "LogSHA256":  "F2B86401E1AA32DE7B8833CB477D4F6CDAC0F3D5C14AAB9CA502787B642B8A3B",
+                         "Result":  "Result: 0 errors, 0 warnings, 1226 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/ICTAutoTraderEA.ex5",
+                         "SHA256":  "7EE6835E63163D68FD580AC547E6665EC6BE9E1C693C7BC6B3DAA4F1D72191E4",
+                         "Log":  "docs/ICTAutoTraderEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "01A6F0E3F2E5B6DA4E95B52AE94424A30F4297253407546FFB12BE93AB12B17C",
+                         "Result":  "Result: 0 errors, 0 warnings, 2477 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/ICTDecisionSupportEA.ex5",
+                         "SHA256":  "2962CBF39AFFBE9E50C1B0AC11D8208B4BEEBBF5062EBC15B1191266526115F2",
+                         "Log":  "docs/ICTDecisionSupportEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "82B0811768252C36A4B240106CD58C679887F65F3D19FDDD012546129AFB0226",
+                         "Result":  "Result: 0 errors, 0 warnings, 28650 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/ICTSmartDecisionEngineEA.ex5",
+                         "SHA256":  "B9A4B02DC591CF502AECB797BACDB80E1BCA40F8D005F7E901BA4080BFD24B89",
+                         "Log":  "docs/ICTSmartDecisionEngineEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "3B3D976FEC8CEDA024777B3514EA0C12CA049A83F7C9C042E7846C0717862ED1",
+                         "Result":  "Result: 0 errors, 0 warnings, 37831 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/RiskCalculationService.ex5",
+                         "SHA256":  "76A8874E65305DB2B39C069D42DF93ED5067CA5F932B2B71609AEBEB8FFEF974",
+                         "Log":  "docs/RiskCalculationService.continuation_20261202.compile.log",
+                         "LogSHA256":  "C7A4C29B7E3645C9E3235CBBB678F5D74EDAA0E054A09C29AB9A9EA12BEAE82F",
+                         "Result":  "Result: 0 errors, 0 warnings, 6397 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/RiskProtectionEA.ex5",
+                         "SHA256":  "FFED3D5FCCBF28E7E440408917910DCB1C48E329179CC84B0F8290CCAFEC90AD",
+                         "Log":  "docs/RiskProtectionEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "2C96DFDFD38B8DCE26A88E6744369A99E07C1E88714DF8DC283A2DA847D1186F",
+                         "Result":  "Result: 0 errors, 0 warnings, 1196 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Experts/TradingAdvisoryEA.ex5",
+                         "SHA256":  "B85A1B99CDF7C0FA369EA0282A96DFBCF80475970CAD4D2691F82303BB97CC6B",
+                         "Log":  "docs/TradingAdvisoryEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "460F0561A1CBBE2BD65C8240CF349EE04B0A8C234E5810FE2355C760C0F23624",
+                         "Result":  "Result: 0 errors, 0 warnings, 1852 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Indicators/SmartRiskDashboard.ex5",
+                         "SHA256":  "C04B89128A498C75A0976239682FD579ECE3793FD9681B661A51C7F373FD2157",
+                         "Log":  "docs/SmartRiskDashboard.continuation_20261202.compile.log",
+                         "LogSHA256":  "286119B94835BF32C04429E1A91974EB356B0808C013429A0251682DC74EF549",
+                         "Result":  "Result: 0 errors, 0 warnings, 19360 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ClearICTChartObjects.ex5",
+                         "SHA256":  "1E7EE628545220412B04F9ABDD0E2309575A84CB70AC8AC454A5572970180208",
+                         "Log":  "docs/ClearICTChartObjects.continuation_20261202.compile.log",
+                         "LogSHA256":  "A42ADC41B04CCA25959DEA53F22FB8C3B98041674FE0D156058CA6420A530267",
+                         "Result":  "Result: 0 errors, 0 warnings, 673 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/EmergencyExecutionTestEA.ex5",
+                         "SHA256":  "16718D3885310F37402DAEE2815C5621ED6EAECE2B825D4C1F16D5921E362D69",
+                         "Log":  "docs/EmergencyExecutionTestEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "8C1168783812EFC597BE610B3F05C9BC0BAE52E15B0208693680A5492119E8FC",
+                         "Result":  "Result: 0 errors, 0 warnings, 1048 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ExportMarketCandles.ex5",
+                         "SHA256":  "328E7A7C864BB61C5227A660D81658735B0366DD938C8DFBA80CDD8A448D1199",
+                         "Log":  "docs/ExportMarketCandles.continuation_20261202.compile.log",
+                         "LogSHA256":  "D3C18909544F90017CD0C1C52BD4CBA59A2E860369CE09D57942684F93EEA54C",
+                         "Result":  "Result: 0 errors, 0 warnings, 768 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ExportResearchCandles.ex5",
+                         "SHA256":  "CCBBC4A8BC03B1A8500EFE47B5BBC2EF1C238CF8B942677301189F099F2ED293",
+                         "Log":  "docs/ExportResearchCandles.continuation_20261202.compile.log",
+                         "LogSHA256":  "B5C31EF7D3CA51279F6D271066162C4554E05A59D941BE2E9A95FC148CE44669",
+                         "Result":  "Result: 0 errors, 0 warnings, 2663 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTAnalyticalChartReplay.ex5",
+                         "SHA256":  "6F817BFAB55C2BA590CE1D641295FA3A2FE3E8644C48A22C4400042046FE717E",
+                         "Log":  "docs/ICTAnalyticalChartReplay.continuation_20261202.compile.log",
+                         "LogSHA256":  "95C1BAB6AAB3FB9B998DE1B075CDC50EC8AD26233A3B156EA0E6BDDD450B7A07",
+                         "Result":  "Result: 0 errors, 0 warnings, 2645 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTAutoTraderTesterTests.ex5",
+                         "SHA256":  "1F74A6B527CE308406AF6EADAE242569A8480A47E906D6E65180E02CE0805A40",
+                         "Log":  "docs/ICTAutoTraderTesterTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "44CC16D41FDBFA59E07F70B2805BF609C2DFE10CDCDE3D83D698BDE14CBA89C9",
+                         "Result":  "Result: 0 errors, 0 warnings, 2307 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTDecisionTests.ex5",
+                         "SHA256":  "980AE59683A84E7FEB77B0D6FC32FA6007A645570CFB84A4BBBF1CDBAF8D16E7",
+                         "Log":  "docs/ICTDecisionTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "AB282698F2E8C0B0F0EAC686E81C77BF73B6C017A953E45FCCB9ECA1E3AE9607",
+                         "Result":  "Result: 0 errors, 0 warnings, 2349 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTDetectorTests.ex5",
+                         "SHA256":  "83B3DB77E5F0FE0423C4278DC8F1EE11C4A05AA6779A1EB407E447272B70FACE",
+                         "Log":  "docs/ICTDetectorTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "FEC22BEECC8620C0A7CA52632EB2FF18AA8265019544F1E488AC1DA39CF7A138",
+                         "Result":  "Result: 0 errors, 0 warnings, 1447 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTMLPredictionTests.ex5",
+                         "SHA256":  "CEC75FF4AF674451D551C3941B3C615810B8B4E25B499FE92058F783BA06A685",
+                         "Log":  "docs/ICTMLPredictionTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "D2A33FED57A2FC998E3CE2D1B94050FE057BC395AC9FF3C43BD1AB7E66B1F814",
+                         "Result":  "Result: 0 errors, 0 warnings, 2102 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTPositionRiskDashboardPreview.ex5",
+                         "SHA256":  "1670FF9B68F40B8CE0B445CF50CFE89B8DFA3C343E198AD358F4FC6645EE0653",
+                         "Log":  "docs/ICTPositionRiskDashboardPreview.continuation_20261202.compile.log",
+                         "LogSHA256":  "3E505D3DF38E970845E052EECE994451F764F1DE283DA2F4E663B92157FB162A",
+                         "Result":  "Result: 0 errors, 0 warnings, 3569 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTRangeReplayEA.ex5",
+                         "SHA256":  "F44C922F7ACDE5BF760489E3340B75CC9DCB7ECAF5AEB7D2B19A89A911F23D50",
+                         "Log":  "docs/ICTRangeReplayEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "3BA4AD8B22F01010FA5206128DAB708D4955E3DC704D9FE39B54ED3299C3864E",
+                         "Result":  "Result: 0 errors, 0 warnings, 3270 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTRangeTests.ex5",
+                         "SHA256":  "EC5C00A49F12E200DD9757AA55EF7399CF209131AE0AF4B665D59212D93442B0",
+                         "Log":  "docs/ICTRangeTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "DE527D5E8FD6B52016EDF87FB6B940EE292619E86A4913297BEBD62F70EC51E7",
+                         "Result":  "Result: 0 errors, 0 warnings, 4342 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTStatisticalLearningTests.ex5",
+                         "SHA256":  "52128EA87CE1089E166CA1E2654EF6A431D77CC1B7930F48A145149C45F7CD07",
+                         "Log":  "docs/ICTStatisticalLearningTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "5459A183362ED7D0807C358034088A2E6F8136EB5EDAC6C0B6C19D559F9C63FC",
+                         "Result":  "Result: 0 errors, 0 warnings, 2715 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTSweepFocusTests.ex5",
+                         "SHA256":  "FACA8DAD47C6847130B995956C67389FBA06D50B9EEE9F4AE139450A721BC874",
+                         "Log":  "docs/ICTSweepFocusTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "A8E930157E7BB741B79EB1984F26D08B4E894201E80B6F85175E11FA49651E25",
+                         "Result":  "Result: 0 errors, 0 warnings, 2708 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTUnifiedDiagnosticTests.ex5",
+                         "SHA256":  "AD9276AB80C4C571C6E10902B8F05FAEB1CE1CAE16C456A323245D3B633EB0B9",
+                         "Log":  "docs/ICTUnifiedDiagnosticTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "28BD43B0ADDFB86AC186F663CC516CB5EC1DF1026F219C21E7D3F0C8CE11A50A",
+                         "Result":  "Result: 0 errors, 0 warnings, 2854 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ICTUnifiedTests.ex5",
+                         "SHA256":  "69BC2E38C27A5FB0A707E6FBF76C13045315F482AEE79741BA29891943F8F127",
+                         "Log":  "docs/ICTUnifiedTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "9D88224B233DB3DF96BB1863FE5245FE162189B59F8DB89FCCF6C29D29EEDA60",
+                         "Result":  "Result: 0 errors, 0 warnings, 11914 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/OBSMTEmptyProbeEA.ex5",
+                         "SHA256":  "06A2EC1EE5269466580BD4EC89DE92BD5FB1D77C3774D592E465F3417AF36B7F",
+                         "Log":  "docs/OBSMTEmptyProbeEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "620CC50392293F4B6D8041D867331EF1597235A81151BD8071777157AC31A7F1",
+                         "Result":  "Result: 0 errors, 0 warnings, 1447 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/OBSMTProbeEA.ex5",
+                         "SHA256":  "34EFBD2725E7AB52672992FC1A784858A26B30E5B24733FF0813FB3DAA200B0F",
+                         "Log":  "docs/OBSMTProbeEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "1C1C8D3CC80CADEC454B0C6AC1527FA6A9517004B9320C142F462E8DEA6BDE1C",
+                         "Result":  "Result: 0 errors, 0 warnings, 1313 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/Phase3ProbeEA.ex5",
+                         "SHA256":  "0BAC8658363054AB5E2926BC3A6E9AD14373C4DABBF03BD28AAFA16F2BADD0A6",
+                         "Log":  "docs/Phase3ProbeEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "AB9A367C07B6B0D37EFBFDBEC012FC53BB3BE337008DAEDA7D18E200A51EF388",
+                         "Result":  "Result: 0 errors, 0 warnings, 1375 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ProtectionPolicyTestEA.ex5",
+                         "SHA256":  "8643DC3860F3D63673B389C16F968B67C9DF21DD7A4C6B3196B39412EB1F30CD",
+                         "Log":  "docs/ProtectionPolicyTestEA.continuation_20261202.compile.log",
+                         "LogSHA256":  "2580F6BF311CB897A80169CB2E3B09D571D47D6C396230354033A1451023CF0C",
+                         "Result":  "Result: 0 errors, 0 warnings, 686 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ProtectionPolicyTests.ex5",
+                         "SHA256":  "9405969EDA98FBF70DB60D006B56D69A862844217AB43DD58B228B568B951DBC",
+                         "Log":  "docs/ProtectionPolicyTests.continuation_20261202.compile.log",
+                         "LogSHA256":  "1A6DA30B0AF9A56F486B33396610A5961F8998FC0D0BF9C9CF24FE3FE7B04492",
+                         "Result":  "Result: 0 errors, 0 warnings, 687 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     },
+                     {
+                         "Path":  "Tests/ResetProtectionState.ex5",
+                         "SHA256":  "0D8DD00E292C47B0A389815A290CBE590FAAB593A3A6AB8E16B019A1958CBB2C",
+                         "Log":  "docs/ResetProtectionState.continuation_20261202.compile.log",
+                         "LogSHA256":  "2DC16CF0404538D3B272C36C696B9E7F5F39E49D47AD6A7526795B4DFE96612A",
+                         "Result":  "Result: 0 errors, 0 warnings, 920 ms elapsed, cpu=\u0027X64 Regular\u0027"
+                     }
+                 ],
+    "Inputs":  {
+                   "Path":  "docs/ICT_XAUUSD_H1_REFERENCE_20261127.set",
+                   "Count":  303,
+                   "SHA256":  "DFDED52A57F5151A433E52BC8A173463DE75838691C5C6AD938FE1B7A18F09FA"
+               }
+}

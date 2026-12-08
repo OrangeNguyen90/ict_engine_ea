@@ -29,7 +29,7 @@ void TestPDMatrixRowsAndFreshness()
    SICTRangeSnapshot r; SICTUnifiedSnapshot u; PDMatrixFixture(r,u);
    string body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
    Check("PD legacy displays twelve rows and reports two omitted",PDMatrixOccurrences(body,"RANGE | ")==12 &&
-      StringFind(body,"12 / 14")>=0 && StringFind(body,"Breaker")>=0);
+      StringFind(body,"12 / 14")>=0 && StringFind(body,"RANGE | BREAKER")>=0);
    r.zone_count=12; body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
    Check("PD exact row cap does not claim truncation",PDMatrixOccurrences(body,"RANGE | ")==12 && StringFind(body,"12 /")<0);
    r.zone_count=4; body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);

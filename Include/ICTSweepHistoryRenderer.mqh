@@ -94,7 +94,12 @@ void ICTRenderSweepHistory(const string prefix,const string symbol,const ENUM_TI
       int found=ICTSweepHistorySelect(g_sweep_history_cache[t].events,oldest,asof,Sweep_History_Bars,
          ShowSweep1,ShowSweep2 && EnableMultiSweepAnalysis,ShowSweep3Plus && EnableMultiSweepAnalysis,
          t==0 ? Sweep_History_Chart_Maximum : Sweep_History_HTF_Maximum,selected);
-      g_sweep_history_body+=role+": "+IntegerToString(found)+" nhãn | seed "+
+      int second_count=0,more_count=0;
+      for(int k=0;k<found;k++)
+        { int number=g_sweep_history_cache[t].events[selected[k]].event.sweep_number;
+          if(number==2) second_count++; else if(number>=3) more_count++; }
+      g_sweep_history_body+=role+": "+IntegerToString(found)+" nhãn (#2: "+IntegerToString(second_count)+
+         ", #3+: "+IntegerToString(more_count)+") | seed "+
          IntegerToString(ArraySize(g_sweep_history_cache[t].rates))+" nến\n";
       for(int k=0;k<found;k++)
         {
@@ -123,7 +128,9 @@ void ICTRenderSweepHistory(const string prefix,const string symbol,const ENUM_TI
          string id=prefix+IntegerToString((long)ICTStableHash(e.id)),label=id+"T",arrow=id+"A",line=id+"L";
          int index=ICTRateIndex(g_sweep_history_cache[t].rates,ArraySize(g_sweep_history_cache[t].rates),e.wick_time);
          double offset=MathMax(tick*8,ICTPriorATR(g_sweep_history_cache[t].rates,index)*0.25);
-         RMContextMarker(label,e.wick_time,e.wick+e.side*offset*(1+t),title,ink);
+         string caption=title+(e.sweep_number>=2 ? " | "+IntegerToString(v.bars_from_first)+"/"+
+            IntegerToString(Sweep_History_Bars)+" nến từ #1" : "");
+         RMContextMarker(label,e.wick_time,e.wick+e.side*offset*(1+t),caption,ink);
          ICTChartLabelFont(label,(int)MathMax(8,MathMin(16,Sweep_Focus_Font_Size)));
          ObjectSetString(0,label,OBJPROP_TOOLTIP,details); IRKeepLiquidityObject(keep,label);
          if(ObjectFind(0,arrow)<0) ObjectCreate(0,arrow,OBJ_ARROW,0,e.wick_time,e.wick);

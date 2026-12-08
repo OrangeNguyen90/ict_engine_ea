@@ -5,7 +5,7 @@
 #include "ICTDashboardPanel.mqh"
 
 input group "Liquidity sweep display window"
-input int Sweep_Second_Maximum_Bars=90; // Closed LTF candles from #1 confirmation through #2 confirmation.
+input int Sweep_Second_Maximum_Bars=90; // Closed LTF candles from #1 confirmation through #2/#3+ confirmation.
 
 input group "Untouched BSL / SSL chart colors"
 input color Range_Untouched_BSL_Color=C'217,119,6'; // Amber; adjusted for chart contrast.
@@ -68,6 +68,29 @@ int IRLiquiditySweepBarsAfterPrevious(const SICTRangeSnapshot &s,const string po
          s.sweep_events[i].number==number) return s.sweep_events[i].bars_after_previous;
    return 0;
   }
+int IRLiquiditySweepBarsFromFirst(const SICTRangeSnapshot &s,const SICTRangeLiquidityEvent &e)
+  {
+   if(e.sweep_number==1) return 0;
+   // Boundary counters are authoritative when this event is in the sequence.
+   for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+      if(s.sweep_events[i].pool_id==e.pool_id && s.sweep_events[i].side==e.side &&
+         s.sweep_events[i].number==e.sweep_number && s.sweep_events[i].confirmed_at==e.confirmed_at)
+         return ICTSweepBarsFromFirst(s,e.pool_id,e.side,e.sweep_number);
+   int first_index=ICTSweepLiquidityFirstIndex(s,e);
+   if(first_index<0) return -1;
+   SICTRangeLiquidityEvent first=s.liquidity_events[first_index];
+   MqlRates rates[]; ArraySetAsSeries(rates,false);
+   int copied=CopyRates(s.symbol,e.event_tf,first.bar_time,e.bar_time,rates);
+   return ICTSweepClosedBarDistance(rates,copied,e.event_tf,first.confirmed_at,e.confirmed_at);
+  }
+
+bool IRLiquiditySweepWithinWindow(const SICTRangeSnapshot &s,const SICTRangeLiquidityEvent &e)
+  {
+   if(e.type!=IR_EVENT_LIQUIDITY_SWEEP || e.sweep_number==1) return true;
+   if(Sweep_Second_Maximum_Bars<1 || Sweep_Second_Maximum_Bars>2000) return false;
+   int bars=IRLiquiditySweepBarsFromFirst(s,e);
+   return bars>0 && bars<=Sweep_Second_Maximum_Bars;
+  }
 void ICTRenderRangeLiquidityEvents(const string prefix,const SICTRangeSnapshot &s,
                                    const bool show_irl,const bool show_erl,const int maximum=24,
                                    const string focused_candles="")
@@ -80,8 +103,7 @@ void ICTRenderRangeLiquidityEvents(const string prefix,const SICTRangeSnapshot &
       bool external=e.membership==IR_OUTSIDE || e.membership==IR_BOUNDARY;
       if(e.bar_time<s.liquidity_display_start || e.confirmed_at>s.as_of ||
          (external ? !show_erl : e.membership!=IR_INTERNAL || !show_irl)) continue;
-      if(e.type==IR_EVENT_LIQUIDITY_SWEEP && e.sweep_number==2 &&
-         !ICTSweepSecondWithinWindow(s,e.pool_id,e.side,e.sweep_number,Sweep_Second_Maximum_Bars)) continue;
+      if(!IRLiquiditySweepWithinWindow(s,e)) continue;
       // A focused annotation replaces duplicate tiny sweep marks on this wick.
       // The native event, lifecycle and all non-sweep observations stay intact.
       if(e.type==IR_EVENT_LIQUIDITY_SWEEP &&
@@ -93,10 +115,10 @@ void ICTRenderRangeLiquidityEvents(const string prefix,const SICTRangeSnapshot &
       color ink=(e.type==IR_EVENT_FALSE_BREAKOUT ? clrTomato : e.type==IR_EVENT_RETEST_CONFIRMED ? clrSeaGreen :
                  e.type==IR_EVENT_BREAKOUT_CONFIRMED ? clrDodgerBlue : clrDarkGoldenrod);
       int sweep_bars=(e.type==IR_EVENT_LIQUIDITY_SWEEP ?
-                      IRLiquiditySweepBarsAfterPrevious(s,e.pool_id,e.side,e.sweep_number) : 0);
+                      IRLiquiditySweepBarsFromFirst(s,e) : 0);
       string text=(external ? "ERL " : "IRL ")+IRTimeframe(e.source_tf)+" "+(e.side>0 ? "BSL " : "SSL ")+
          ICTRangeLevelEventText(e.type)+(e.type==IR_EVENT_LIQUIDITY_SWEEP ? " #"+IntegerToString(e.sweep_number) : "")+
-         (e.sweep_number==2 && sweep_bars>0 ? " | "+IntegerToString(sweep_bars)+" LTF bars after #1" : "")+
+         (e.sweep_number>=2 && sweep_bars>0 ? " | "+IntegerToString(sweep_bars)+" LTF bars after #1" : "")+
          " | "+IRTimeframe(e.event_tf)+" close | level "+IRPrice(e.level)+" | wick "+IRPrice(e.wick);
       string details=text+" | symbol "+s.symbol+" | event ID "+e.id+" | pool "+e.pool_id+" | range "+e.range_id+" | level "+IRPrice(e.level)+
          " | wick "+IRPrice(e.wick)+" at "+TimeToString(e.wick_time,TIME_DATE|TIME_MINUTES)+
@@ -128,7 +150,7 @@ void ICTRenderSweepSequence(const string prefix,const SICTRangeSnapshot &s,const
       if(!s.valid || i>=s.sweep_event_count)
         { ObjectDelete(0,label); ObjectDelete(0,line); continue; }
       SICTSweepRecord e=s.sweep_events[i];
-      if(e.number==2 && !ICTSweepSecondWithinWindow(s,e.pool_id,e.side,e.number,Sweep_Second_Maximum_Bars))
+      if(e.number>=2 && !ICTSweepSecondWithinWindow(s,e.pool_id,e.side,e.number,Sweep_Second_Maximum_Bars))
         { ObjectDelete(0,label); ObjectDelete(0,line); continue; }
       if(e.status==ICT_SWEEP_CONFIRMED &&
          StringFind(focused_candles,IRLiquidityCandleKey(e.event_time,e.side))>=0)
@@ -158,14 +180,15 @@ void ICTRenderSweepSequence(const string prefix,const SICTRangeSnapshot &s,const
           if(s.liquidity_events[j].pool_id==e.pool_id && s.liquidity_events[j].confirmed_at==e.confirmed_at &&
              s.liquidity_events[j].type==IR_EVENT_FALSE_BREAKOUT) failed_breakout=true;
        for(int j=0;j<s.level_count;j++) if(s.levels[j].id==e.pool_id) { source_tf=s.levels[j].timeframe; break; }
+      int from_first=ICTSweepBarsFromFirst(s,e.pool_id,e.side,e.number);
       RMContextMarker(label,e.event_time,at,
           "ERL "+IRTimeframe(source_tf)+" "+(e.side>0 ? "BSL" : "SSL")+
           (failed_breakout ? " FALSE_BREAKOUT" : " SWEEP #"+IntegerToString(e.number))+
          (e.status==ICT_SWEEP_CONFIRMED ? " CONFIRMED" : " CANDIDATE")+
-         (e.number==2 && e.bars_after_previous>0 ? " | "+IntegerToString(e.bars_after_previous)+" LTF bars after #1" : ""),ink);
+         (e.number>=2 && from_first>0 ? " | "+IntegerToString(from_first)+" LTF bars after #1" : ""),ink);
       ObjectSetString(0,label,OBJPROP_TOOLTIP,e.pool_id+" | level "+DoubleToString(e.level,_Digits)+
          " | extreme "+DoubleToString(e.extreme,_Digits)+
-         (e.number==2 && e.bars_after_previous>0 ? " | "+IntegerToString(e.bars_after_previous)+" closed LTF bars after #1" : "")+
+         (e.number>=2 && from_first>0 ? " | "+IntegerToString(from_first)+" closed LTF bars after #1" : "")+
          " | confirmed "+TimeToString(e.confirmed_at,TIME_DATE|TIME_MINUTES));
       int previous=-1;
       if(connect && e.status==ICT_SWEEP_CONFIRMED && e.number>1)

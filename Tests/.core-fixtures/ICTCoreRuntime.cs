@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 using System.Text;
-public static class ICTCoreRuntime_a935964776bf45ddbb8aa228435c7d9f {
+public static class ICTCoreRuntime_67efca10a3594d1c98412b703d1b6381 {
  public const double DBL_MAX=double.MaxValue;
  public static double ICTNumber(object value){return Convert.ToDouble(value,System.Globalization.CultureInfo.InvariantCulture);}
  public const int PERIOD_CURRENT=0,PERIOD_M1=1,PERIOD_M2=2,PERIOD_M3=3,PERIOD_M4=4,PERIOD_M5=5,PERIOD_M6=6,PERIOD_M10=10,PERIOD_M12=12,PERIOD_M15=15,PERIOD_M20=20,PERIOD_M30=30;
@@ -44,7 +44,7 @@ public static class ICTCoreRuntime_a935964776bf45ddbb8aa228435c7d9f {
  public static int StringCompare(string a,string b){return String.CompareOrdinal(a,b);}
  static int failures,checks;static StringBuilder log=new StringBuilder();
  public static void Check(string name,bool value){checks++;if(!value)failures++;log.AppendLine(name+(value?" PASS":" FAIL"));}
- public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();RunICTPDArrayFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
+ public static string Run(){failures=0;checks=0;log.Length=0;RunUnifiedCoreFixtures();RunUnifiedDiagnosticFixtures();TestChartLayout();TestDashboardVietnamese();TestSignalBridge();RunICTStatisticalLearningFixtures();RunICTSweepFocusFixtures();RunICTAnalyticalFixtures();RunICTPDArrayFixtures();RunICTSweepHistoryFixtures();log.AppendLine("ICTCoreFixtures RESULT checks="+checks+" failures="+failures);return log.ToString();}
 public const int ICT_SWEEP_SEQUENCE_MAX=32;
 public const int ICT_SWEEP_SNAPSHOT_MAX=64;
 public const int ICT_SMART_SMT_MAX=512;
@@ -54,6 +54,8 @@ public const int ICT_RANGE_HISTORY=64;
 public const int ICT_RANGE_EVENTS=256;
 public const int ICT_RANGE_LIQUIDITY_EVENTS=128;
 public const int ICT_RANGE_SCHEMA=5;
+public const int ICT_IR_NUMBERS_MAX=8192;
+public const int ICT_IR_STRINGS_MAX=1024;
 public const int ICT_UNIFIED_SCHEMA=3;
 public const int ICT_SMART_OB_MAX=128;
 public const int ICT_SMT_PAYLOAD_VERSION=2;
@@ -72,6 +74,7 @@ public const int ICT_STAT_EPOCHS=32;
 public const int ICT_STAT_DEEP_EPOCHS=24;
 public const int ICT_SWEEP_FOCUS_H1_BARS=120;
 public const int ICT_ANALYSIS_GROUPS=6;
+public const int ICT_SWEEP_HISTORY_MAX=128;
 
 
 
@@ -1811,6 +1814,7 @@ public static void ICTAdvanceSMT(MqlRates bar,long closed,double tolerance,long 
 
 
 
+
 public const int IR_OUTSIDE=0;
 public const int IR_INTERNAL=1;
 public const int IR_BOUNDARY=2;
@@ -2143,21 +2147,66 @@ public double rr;
 }
 
 
-public static bool ICTSweepSecondWithinWindow(SICTRangeSnapshot s,string pool_id,int side,int number,int maximum_bars) {
-   if(number!=2) return true;
-   if(pool_id=="" || (side!=1 && side!=-1) || maximum_bars<1 || maximum_bars>2000) return false;
-   int first=-1,second=-1;
-   for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+
+
+public static int ICTSweepBarsFromFirst(SICTRangeSnapshot s,string pool_id,int side,int number) {
+   if(pool_id=="" || (side!=1 && side!=-1) || number<1 || number>ICT_SWEEP_SEQUENCE_MAX) return -1;
+   int total=0;
+   for(int ordinal=1;ordinal<=number;ordinal++)
      {
-      SICTSweepRecord e=s.sweep_events[i];
-      if(e.pool_id!=pool_id || e.side!=side) continue;
-      if(e.number==1 && (first<0 || e.event_time>s.sweep_events[first].event_time)) first=i;
-      if(e.number==2 && (second<0 || e.event_time>s.sweep_events[second].event_time)) second=i;
+      int found=-1;
+      for(int i=0;i<s.sweep_event_count && i<ICT_SWEEP_SNAPSHOT_MAX;i++)
+         if(s.sweep_events[i].pool_id==pool_id && s.sweep_events[i].side==side &&
+            s.sweep_events[i].number==ordinal)
+           { if(found>=0) return -1; found=i; }
+      if(found<0) return -1;
+      SICTSweepRecord e=s.sweep_events[found];
+      if(e.status==ICT_SWEEP_INVALIDATED || (ordinal<number && e.status!=ICT_SWEEP_CONFIRMED)) return -1;
+      if(ordinal>1)
+        {
+         if(e.bars_after_previous<1 || e.bars_after_previous>2147483647-total) return -1;
+         total+=e.bars_after_previous;
+        }
      }
-   if(first<0 || second<0 || s.sweep_events[first].status!=ICT_SWEEP_CONFIRMED ||
-      s.sweep_events[second].status==ICT_SWEEP_INVALIDATED) return false;
-   int bars=s.sweep_events[second].bars_after_previous;
+   return total;
+  }
+
+public static bool ICTSweepSecondWithinWindow(SICTRangeSnapshot s,string pool_id,int side,int number,int maximum_bars) {
+   if(number==1) return true;
+   if(maximum_bars<1 || maximum_bars>2000) return false;
+   int bars=ICTSweepBarsFromFirst(s,pool_id,side,number);
    return bars>0 && bars<=maximum_bars;
+  }
+
+
+
+public static bool ICTSweepLiquidityFirst(SICTRangeSnapshot s,SICTRangeLiquidityEvent e,SICTRangeLiquidityEvent first) {
+   ZeroMemory(first);
+   if(e.type!=IR_EVENT_LIQUIDITY_SWEEP || e.sweep_number<2 || e.pool_id=="" ||
+      (e.side!=1 && e.side!=-1) || e.event_tf!=s.ltf || e.confirmed_at>s.as_of ||
+      e.confirmed_at<=e.bar_time) return false;
+   int found=-1;
+   for(int i=0;i<s.liquidity_event_count && i<ICT_RANGE_LIQUIDITY_EVENTS;i++)
+     {
+      SICTRangeLiquidityEvent prior=s.liquidity_events[i];
+      if(prior.type!=IR_EVENT_LIQUIDITY_SWEEP || prior.pool_id!=e.pool_id || prior.side!=e.side ||
+         prior.event_tf!=e.event_tf || prior.sweep_number!=1 || prior.level!=e.level ||
+         prior.confirmed_at<=prior.bar_time || prior.confirmed_at>=e.confirmed_at) continue;
+      if(found>=0) return false;
+      found=i;
+     }
+   if(found<0) return false;
+   first=s.liquidity_events[found]; return true;
+  }
+
+public static int ICTSweepClosedBarDistance(MqlRates[] rates,int count,int tf,long first_confirmed,long confirmed) {
+   if(ArrayGetAsSeries(rates) || count<1 || count>ArraySize(rates) ||
+      first_confirmed<=0 || confirmed<=first_confirmed) return -1;
+   int n=ICTClosedPrefix(rates,count,tf,confirmed);
+   if(n<2 || !SRMPValidDetectorRates(rates,n) || ICTBarClose(tf,rates[n-1].time)!=confirmed) return -1;
+   for(int i=n-2;i>=0;i--)
+      if(ICTBarClose(tf,rates[i].time)==first_confirmed) return n-1-i;
+   return -1;
   }
 
 public class SICTRangeEvent {
@@ -2247,6 +2296,206 @@ public static string ICTRangeLocation(SICTDealingRange r,double price) {
    if(price>r.high || price<r.low) return "OUTSIDE";
    return price>r.midpoint ? "PREMIUM" : (price<r.midpoint ? "DISCOUNT" : "EQUILIBRIUM");
   }
+
+
+
+
+
+
+
+
+
+
+
+public static void IRPush(ref double[] v,ref int n,double x) { v[n++]=x; }
+public static double IRTake(double[] v,ref int n,ref bool ok) { if(n>=ArraySize(v)) { ok=false; return 0; } return v[n++]; }
+public static string IRString(string[] v,ref int n,ref bool ok) { if(n>=ArraySize(v)) { ok=false; return ""; } return v[n++]; }
+
+
+
+
+
+
+public static void IRPackZone(SICTRangeZone z,ref double[] v,ref int n,ref string[] t,ref int k) {
+   t[k++]=z.id; t[k++]=z.range_id;
+   v[n++]=ICTNumber(z.type); v[n++]=ICTNumber(z.state); v[n++]=ICTNumber(z.membership); v[n++]=ICTNumber(z.timeframe);
+   v[n++]=ICTNumber(z.direction); v[n++]=ICTNumber(z.quality); v[n++]=ICTNumber(z.upper); v[n++]=ICTNumber(z.lower); v[n++]=ICTNumber(z.midpoint);
+   v[n++]=ICTNumber(z.invalidation); v[n++]=ICTNumber(z.formed_at); v[n++]=ICTNumber(z.confirmed_at);
+   v[n++]=ICTNumber(z.displacement); v[n++]=ICTNumber(z.structure_match); v[n++]=ICTNumber(z.confluence);
+  }
+public static void IRUnpackZone(SICTRangeZone z,double[] v,ref int n,string[] t,ref int k,ref bool ok) {
+   z.id=IRString(t,ref k,ref ok); z.range_id=IRString(t,ref k,ref ok);
+   z.type=(int)IRTake(v,ref n,ref ok); z.state=(int)IRTake(v,ref n,ref ok);
+   z.membership=(int)IRTake(v,ref n,ref ok); z.timeframe=(int)IRTake(v,ref n,ref ok);
+   z.direction=(int)IRTake(v,ref n,ref ok); z.quality=(int)IRTake(v,ref n,ref ok); z.upper=(double)IRTake(v,ref n,ref ok); z.lower=(double)IRTake(v,ref n,ref ok);
+   z.midpoint=(double)IRTake(v,ref n,ref ok); z.invalidation=(double)IRTake(v,ref n,ref ok); z.formed_at=(long)IRTake(v,ref n,ref ok);
+   z.confirmed_at=(long)IRTake(v,ref n,ref ok); z.displacement=(IRTake(v,ref n,ref ok)!=0); z.structure_match=(IRTake(v,ref n,ref ok)!=0); z.confluence=(IRTake(v,ref n,ref ok)!=0);
+  }
+
+public static void ICTRangePack(SICTRangeSnapshot s,ref double[] v,ref string[] t) {
+   ArrayResize(ref v,0); ArrayResize(ref t,0);
+   if(s.level_count<0 || s.level_count>ICT_RANGE_LEVELS || s.zone_count<0 || s.zone_count>ICT_RANGE_ZONES ||
+      s.liquidity_event_count<0 || s.liquidity_event_count>ICT_RANGE_LIQUIDITY_EVENTS ||
+      s.sweep_event_count<0 || s.sweep_event_count>ICT_SWEEP_SNAPSHOT_MAX) return;
+   ArrayResize(ref v,ICT_IR_NUMBERS_MAX); ArrayResize(ref t,ICT_IR_STRINGS_MAX); int n=0,k=0;
+   t[k++]=s.symbol; t[k++]=s.signal_id; t[k++]=s.reason; t[k++]=s.target_reason; t[k++]=s.range.id;
+   t[k++]=s.source_pool_id; t[k++]=s.target1_pool_id; t[k++]=s.target2_pool_id;
+   t[k++]=s.source_reason;
+   v[n++]=ICTNumber(s.schema); v[n++]=ICTNumber(s.reason_code); v[n++]=ICTNumber(s.range.version); v[n++]=ICTNumber(s.range.high); v[n++]=ICTNumber(s.range.low);
+   v[n++]=ICTNumber(s.range.midpoint); v[n++]=ICTNumber(s.range.width); v[n++]=ICTNumber(s.range.direction); v[n++]=ICTNumber(s.range.bias);
+   v[n++]=ICTNumber(s.range.timeframe); v[n++]=ICTNumber(s.range.high_time); v[n++]=ICTNumber(s.range.low_time);
+   v[n++]=ICTNumber(s.range.confirmed_at); v[n++]=ICTNumber(s.range.retired_at); v[n++]=ICTNumber(s.range.valid);
+   v[n++]=ICTNumber(s.mtf); v[n++]=ICTNumber(s.ltf); v[n++]=ICTNumber(s.as_of); v[n++]=ICTNumber(s.phase_at); v[n++]=ICTNumber(s.sweep_at);
+   v[n++]=ICTNumber(s.structure_at); v[n++]=ICTNumber(s.reaction_at); v[n++]=ICTNumber(s.last_mtf_event); v[n++]=ICTNumber(s.phase); v[n++]=ICTNumber(s.scenario);
+   v[n++]=ICTNumber(s.direction); v[n++]=ICTNumber(s.htf_bias); v[n++]=ICTNumber(s.valid); v[n++]=ICTNumber(s.technical_ready);
+   v[n++]=ICTNumber(s.displacement); v[n++]=ICTNumber(s.structure_confirmed); v[n++]=ICTNumber(s.sweep_extreme); v[n++]=ICTNumber(s.sweep_level);
+   v[n++]=ICTNumber(s.invalidation); v[n++]=ICTNumber(s.entry); v[n++]=ICTNumber(s.stop); v[n++]=ICTNumber(s.tp1); v[n++]=ICTNumber(s.tp2); v[n++]=ICTNumber(s.target_distance); v[n++]=ICTNumber(s.last_close);
+   v[n++]=ICTNumber(s.target1_index); v[n++]=ICTNumber(s.target2_index); v[n++]=ICTNumber(s.level_count); v[n++]=ICTNumber(s.zone_count);
+   v[n++]=ICTNumber(s.proposed_action); v[n++]=ICTNumber(s.score); v[n++]=ICTNumber(s.risk_money); v[n++]=ICTNumber(s.volume); v[n++]=ICTNumber(s.rr);
+   v[n++]=ICTNumber(s.source_pool_tf); v[n++]=ICTNumber(s.target1_pool_tf); v[n++]=ICTNumber(s.target2_pool_tf);
+   v[n++]=ICTNumber(s.source_event); v[n++]=ICTNumber(s.source_event_at); v[n++]=ICTNumber(s.liquidity_display_start);
+   IRPackZone(s.active_zone,ref v,ref n,ref t,ref k);
+   for(int i=0;i<s.level_count && i<ICT_RANGE_LEVELS;i++)
+     {
+      SICTRangeLevel l=s.levels[i]; t[k++]=l.id; t[k++]=l.range_id; t[k++]=l.name;
+      v[n++]=ICTNumber(l.price); v[n++]=ICTNumber(l.side); v[n++]=ICTNumber(l.membership); v[n++]=ICTNumber(l.state); v[n++]=ICTNumber(l.available_at);
+      v[n++]=ICTNumber(l.event_at); v[n++]=ICTNumber(l.last_bar); v[n++]=ICTNumber(l.outside_closes); v[n++]=ICTNumber(l.candidate);
+      v[n++]=ICTNumber(l.timeframe); v[n++]=ICTNumber(l.last_event); v[n++]=ICTNumber(l.event_bar_time); v[n++]=ICTNumber(l.event_wick_time); v[n++]=ICTNumber(l.event_wick); v[n++]=ICTNumber(l.event_close);
+      v[n++]=ICTNumber(l.candidate_wick_time); v[n++]=ICTNumber(l.breakout_at); v[n++]=ICTNumber(l.candidate_wick);
+      v[n++]=ICTNumber(l.candidate_displacement); v[n++]=ICTNumber(l.retest_pending); v[n++]=ICTNumber(l.sweep_armed);
+      v[n++]=ICTNumber(l.breakout_age); v[n++]=ICTNumber(l.sweep_count); v[n++]=ICTNumber(l.sweep_wait_bars);
+     }
+   v[n++]=ICTNumber(s.liquidity_event_count);
+   for(int i=0;i<s.liquidity_event_count;i++)
+     {
+      SICTRangeLiquidityEvent e=s.liquidity_events[i]; t[k++]=e.id; t[k++]=e.pool_id; t[k++]=e.range_id; t[k++]=e.pool_name;
+      v[n++]=ICTNumber(e.type); v[n++]=ICTNumber(e.membership); v[n++]=ICTNumber(e.source_tf); v[n++]=ICTNumber(e.event_tf); v[n++]=ICTNumber(e.side); v[n++]=ICTNumber(e.sweep_number);
+      v[n++]=ICTNumber(e.bar_time); v[n++]=ICTNumber(e.wick_time); v[n++]=ICTNumber(e.confirmed_at); v[n++]=ICTNumber(e.level); v[n++]=ICTNumber(e.wick); v[n++]=ICTNumber(e.close);
+     }
+   for(int i=0;i<s.zone_count && i<ICT_RANGE_ZONES;i++) IRPackZone(s.zones[i],ref v,ref n,ref t,ref k);
+   int sweep_count=(int)MathMax(0,MathMin(s.sweep_event_count,ICT_SWEEP_SNAPSHOT_MAX));
+   v[n++]=ICTNumber(sweep_count);
+   for(int i=0;i<sweep_count;i++)
+     {
+      SICTSweepRecord e=s.sweep_events[i]; t[k++]=e.pool_id;
+      v[n++]=ICTNumber(e.side); v[n++]=ICTNumber(e.number); v[n++]=ICTNumber(e.bars_after_previous); v[n++]=ICTNumber(e.status); v[n++]=ICTNumber(e.level); v[n++]=ICTNumber(e.extreme);
+      v[n++]=ICTNumber(e.depth); v[n++]=ICTNumber(e.event_time); v[n++]=ICTNumber(e.confirmed_at);
+     }
+   ArrayResize(ref v,n); ArrayResize(ref t,k);
+  }
+
+public static bool ICTRangeUnpack(double[] v,string[] t,SICTRangeSnapshot s) {
+   ZeroMemory(s); int n=0,k=0; bool ok=true;
+   if(ArraySize(v)>ICT_IR_NUMBERS_MAX || ArraySize(t)>ICT_IR_STRINGS_MAX) return false;
+   for(int i=0;i<ArraySize(v);i++) if(!MathIsValidNumber(v[i])) return false;
+   s.symbol=IRString(t,ref k,ref ok); s.signal_id=IRString(t,ref k,ref ok); s.reason=IRString(t,ref k,ref ok); s.target_reason=IRString(t,ref k,ref ok); s.range.id=IRString(t,ref k,ref ok);
+   s.source_pool_id=IRString(t,ref k,ref ok); s.target1_pool_id=IRString(t,ref k,ref ok); s.target2_pool_id=IRString(t,ref k,ref ok);
+   s.source_reason=IRString(t,ref k,ref ok);
+   s.schema=(int)IRTake(v,ref n,ref ok); s.reason_code=(int)IRTake(v,ref n,ref ok); s.range.version=(int)IRTake(v,ref n,ref ok);
+   s.range.high=(double)IRTake(v,ref n,ref ok); s.range.low=(double)IRTake(v,ref n,ref ok); s.range.midpoint=(double)IRTake(v,ref n,ref ok);
+   s.range.width=(double)IRTake(v,ref n,ref ok); s.range.direction=(int)IRTake(v,ref n,ref ok); s.range.bias=(int)IRTake(v,ref n,ref ok);
+   s.range.timeframe=(int)IRTake(v,ref n,ref ok); s.range.high_time=(long)IRTake(v,ref n,ref ok); s.range.low_time=(long)IRTake(v,ref n,ref ok);
+   s.range.confirmed_at=(long)IRTake(v,ref n,ref ok); s.range.retired_at=(long)IRTake(v,ref n,ref ok); s.range.valid=(IRTake(v,ref n,ref ok)!=0);
+   s.mtf=(int)IRTake(v,ref n,ref ok); s.ltf=(int)IRTake(v,ref n,ref ok); s.as_of=(long)IRTake(v,ref n,ref ok);
+   s.phase_at=(long)IRTake(v,ref n,ref ok); s.sweep_at=(long)IRTake(v,ref n,ref ok); s.structure_at=(long)IRTake(v,ref n,ref ok);
+   s.reaction_at=(long)IRTake(v,ref n,ref ok); s.last_mtf_event=(long)IRTake(v,ref n,ref ok); s.phase=(int)IRTake(v,ref n,ref ok);
+   s.scenario=(int)IRTake(v,ref n,ref ok); s.direction=(int)IRTake(v,ref n,ref ok); s.htf_bias=(int)IRTake(v,ref n,ref ok);
+   s.valid=(IRTake(v,ref n,ref ok)!=0); s.technical_ready=(IRTake(v,ref n,ref ok)!=0); s.displacement=(IRTake(v,ref n,ref ok)!=0); s.structure_confirmed=(IRTake(v,ref n,ref ok)!=0);
+   s.sweep_extreme=(double)IRTake(v,ref n,ref ok); s.sweep_level=(double)IRTake(v,ref n,ref ok); s.invalidation=(double)IRTake(v,ref n,ref ok);
+   s.entry=(double)IRTake(v,ref n,ref ok); s.stop=(double)IRTake(v,ref n,ref ok); s.tp1=(double)IRTake(v,ref n,ref ok); s.tp2=(double)IRTake(v,ref n,ref ok);
+   s.target_distance=(double)IRTake(v,ref n,ref ok); s.last_close=(double)IRTake(v,ref n,ref ok); s.target1_index=(int)IRTake(v,ref n,ref ok); s.target2_index=(int)IRTake(v,ref n,ref ok);
+   s.level_count=(int)IRTake(v,ref n,ref ok); s.zone_count=(int)IRTake(v,ref n,ref ok); s.proposed_action=(int)IRTake(v,ref n,ref ok); s.score=(int)IRTake(v,ref n,ref ok);
+   s.risk_money=(double)IRTake(v,ref n,ref ok); s.volume=(double)IRTake(v,ref n,ref ok); s.rr=(double)IRTake(v,ref n,ref ok);
+   s.source_pool_tf=(int)IRTake(v,ref n,ref ok); s.target1_pool_tf=(int)IRTake(v,ref n,ref ok); s.target2_pool_tf=(int)IRTake(v,ref n,ref ok);
+   s.source_event=(int)IRTake(v,ref n,ref ok); s.source_event_at=(long)IRTake(v,ref n,ref ok); s.liquidity_display_start=(long)IRTake(v,ref n,ref ok);
+   if(!ok || s.schema!=ICT_RANGE_SCHEMA || s.level_count<0 || s.level_count>ICT_RANGE_LEVELS ||
+      s.zone_count<0 || s.zone_count>ICT_RANGE_ZONES || (int)s.phase<0 || (int)s.phase>9 ||
+      s.proposed_action<-1 || s.proposed_action>1 || s.score<0 || s.score>100 ||
+      (int)s.source_event<0 || (int)s.source_event>4 || s.source_event_at>s.as_of ||
+      s.liquidity_display_start>s.as_of) return false;
+   if(s.source_pool_id!="" && (s.source_event==IR_EVENT_NONE || s.source_event_at<=0 ||
+      s.source_pool_tf==PERIOD_CURRENT || PeriodSeconds(s.source_pool_tf)<=0)) return false;
+   if((s.target1_pool_id!="" && (s.tp1<=0 || s.target1_pool_tf==PERIOD_CURRENT || PeriodSeconds(s.target1_pool_tf)<=0)) ||
+      (s.target2_pool_id!="" && (s.tp2<=0 || s.target2_pool_tf==PERIOD_CURRENT || PeriodSeconds(s.target2_pool_tf)<=0))) return false;
+   IRUnpackZone(s.active_zone,v,ref n,t,ref k,ref ok);
+   for(int i=0;i<s.level_count;i++)
+     {
+      s.levels[i].id=IRString(t,ref k,ref ok); s.levels[i].range_id=IRString(t,ref k,ref ok); s.levels[i].name=IRString(t,ref k,ref ok);
+      s.levels[i].price=(double)IRTake(v,ref n,ref ok); s.levels[i].side=(int)IRTake(v,ref n,ref ok);
+      s.levels[i].membership=(int)IRTake(v,ref n,ref ok); s.levels[i].state=(int)IRTake(v,ref n,ref ok);
+      s.levels[i].available_at=(long)IRTake(v,ref n,ref ok); s.levels[i].event_at=(long)IRTake(v,ref n,ref ok);
+      s.levels[i].last_bar=(long)IRTake(v,ref n,ref ok); s.levels[i].outside_closes=(int)IRTake(v,ref n,ref ok); s.levels[i].candidate=(IRTake(v,ref n,ref ok)!=0);
+      s.levels[i].timeframe=(int)IRTake(v,ref n,ref ok); s.levels[i].last_event=(int)IRTake(v,ref n,ref ok);
+      s.levels[i].event_bar_time=(long)IRTake(v,ref n,ref ok); s.levels[i].event_wick_time=(long)IRTake(v,ref n,ref ok);
+      s.levels[i].event_wick=(double)IRTake(v,ref n,ref ok); s.levels[i].event_close=(double)IRTake(v,ref n,ref ok);
+      s.levels[i].candidate_wick_time=(long)IRTake(v,ref n,ref ok); s.levels[i].breakout_at=(long)IRTake(v,ref n,ref ok); s.levels[i].candidate_wick=(double)IRTake(v,ref n,ref ok);
+      s.levels[i].candidate_displacement=(IRTake(v,ref n,ref ok)!=0); s.levels[i].retest_pending=(IRTake(v,ref n,ref ok)!=0); s.levels[i].sweep_armed=(IRTake(v,ref n,ref ok)!=0);
+      s.levels[i].breakout_age=(int)IRTake(v,ref n,ref ok); s.levels[i].sweep_count=(int)IRTake(v,ref n,ref ok); s.levels[i].sweep_wait_bars=(int)IRTake(v,ref n,ref ok);
+      if(s.levels[i].range_id!=s.range.id || s.levels[i].price<=0 ||
+         (s.levels[i].side!=1 && s.levels[i].side!=-1) ||
+         (int)s.levels[i].membership<0 || (int)s.levels[i].membership>3 ||
+         (int)s.levels[i].state<0 || (int)s.levels[i].state>5 ||
+          s.levels[i].available_at>s.as_of || (int)s.levels[i].last_event<0 || (int)s.levels[i].last_event>4 ||
+          s.levels[i].timeframe==PERIOD_CURRENT || PeriodSeconds(s.levels[i].timeframe)<=0 ||
+          s.levels[i].last_bar>s.as_of || s.levels[i].breakout_at>s.as_of || s.levels[i].candidate_wick_time>s.as_of ||
+          s.levels[i].outside_closes<0 || s.levels[i].breakout_age<0 || s.levels[i].sweep_count<0 || s.levels[i].sweep_wait_bars<0) ok=false;
+      if(s.levels[i].last_event!=IR_EVENT_NONE &&
+         (s.levels[i].event_at<=s.levels[i].event_bar_time || s.levels[i].event_at>s.as_of ||
+          s.levels[i].event_bar_time<=0 || s.levels[i].event_wick_time<=0 ||
+          s.levels[i].event_wick_time>s.levels[i].event_bar_time || s.levels[i].event_wick<=0 || s.levels[i].event_close<=0)) ok=false;
+     }
+   s.liquidity_event_count=(int)IRTake(v,ref n,ref ok);
+   if(!ok || s.liquidity_event_count<0 || s.liquidity_event_count>ICT_RANGE_LIQUIDITY_EVENTS) return false;
+   for(int i=0;i<s.liquidity_event_count;i++)
+     {
+      SICTRangeLiquidityEvent e=new SICTRangeLiquidityEvent(); ZeroMemory(e); e.id=IRString(t,ref k,ref ok); e.pool_id=IRString(t,ref k,ref ok); e.range_id=IRString(t,ref k,ref ok); e.pool_name=IRString(t,ref k,ref ok);
+      e.type=(int)IRTake(v,ref n,ref ok); e.membership=(int)IRTake(v,ref n,ref ok);
+      e.source_tf=(int)IRTake(v,ref n,ref ok); e.event_tf=(int)IRTake(v,ref n,ref ok); e.side=(int)IRTake(v,ref n,ref ok); e.sweep_number=(int)IRTake(v,ref n,ref ok);
+      e.bar_time=(long)IRTake(v,ref n,ref ok); e.wick_time=(long)IRTake(v,ref n,ref ok); e.confirmed_at=(long)IRTake(v,ref n,ref ok);
+      e.level=(double)IRTake(v,ref n,ref ok); e.wick=(double)IRTake(v,ref n,ref ok); e.close=(double)IRTake(v,ref n,ref ok);
+      if(e.pool_id=="" || e.range_id=="" || e.id!=e.pool_id+"|"+IntegerToString((int)e.type)+"|"+IntegerToString((long)e.confirmed_at) ||
+         (int)e.type<1 || (int)e.type>4 ||
+         (int)e.membership<0 || (int)e.membership>3 || (e.side!=1 && e.side!=-1) || e.sweep_number<0 ||
+         e.source_tf==PERIOD_CURRENT || PeriodSeconds(e.source_tf)<=0 || e.event_tf==PERIOD_CURRENT || PeriodSeconds(e.event_tf)<=0 ||
+         e.bar_time<=0 || e.wick_time<=0 || e.wick_time>e.bar_time || e.confirmed_at<=e.bar_time ||
+         e.confirmed_at>s.as_of || e.level<=0 || e.wick<=0 || e.close<=0) ok=false;
+      s.liquidity_events[i]=e;
+     }
+   for(int i=0;i<s.zone_count;i++)
+     {
+      IRUnpackZone(s.zones[i],v,ref n,t,ref k,ref ok);
+      if(s.zones[i].range_id!=s.range.id || s.zones[i].upper<=s.zones[i].lower ||
+         s.zones[i].lower<=0 || s.zones[i].confirmed_at>s.as_of ||
+         (int)s.zones[i].type<0 || (int)s.zones[i].type>2 ||
+         (int)s.zones[i].state<0 || (int)s.zones[i].state>3 ||
+         (int)s.zones[i].membership<0 || (int)s.zones[i].membership>3) ok=false;
+     }
+   s.sweep_event_count=(int)IRTake(v,ref n,ref ok);
+   if(!ok || s.sweep_event_count<0 || s.sweep_event_count>ICT_SWEEP_SNAPSHOT_MAX) return false;
+   for(int i=0;i<s.sweep_event_count;i++)
+     {
+      s.sweep_events[i].pool_id=IRString(t,ref k,ref ok); s.sweep_events[i].side=(int)IRTake(v,ref n,ref ok);
+      s.sweep_events[i].number=(int)IRTake(v,ref n,ref ok); s.sweep_events[i].bars_after_previous=(int)IRTake(v,ref n,ref ok);
+      s.sweep_events[i].status=(int)IRTake(v,ref n,ref ok);
+      s.sweep_events[i].level=(double)IRTake(v,ref n,ref ok); s.sweep_events[i].extreme=(double)IRTake(v,ref n,ref ok);
+      s.sweep_events[i].depth=(double)IRTake(v,ref n,ref ok); s.sweep_events[i].event_time=(long)IRTake(v,ref n,ref ok);
+      s.sweep_events[i].confirmed_at=(long)IRTake(v,ref n,ref ok);
+      if(s.sweep_events[i].pool_id=="" || (s.sweep_events[i].side!=1 && s.sweep_events[i].side!=-1) ||
+         s.sweep_events[i].number<1 || s.sweep_events[i].number>ICT_SWEEP_SEQUENCE_MAX ||
+         s.sweep_events[i].bars_after_previous<0 ||
+         (int)s.sweep_events[i].status<0 || (int)s.sweep_events[i].status>2 ||
+         s.sweep_events[i].level<=0 || s.sweep_events[i].depth<=0 ||
+         s.sweep_events[i].event_time<=0 || s.sweep_events[i].event_time>s.as_of ||
+         (s.sweep_events[i].status==ICT_SWEEP_CONFIRMED &&
+          (s.sweep_events[i].confirmed_at<=s.sweep_events[i].event_time || s.sweep_events[i].confirmed_at>s.as_of))) ok=false;
+     }
+   return ok && n==ArraySize(v) && k==ArraySize(t) &&
+      (!s.valid || (s.range.valid && s.range.high>s.range.low && s.range.low>0 && s.range.confirmed_at<=s.as_of));
+  }
+
+
+
+
 
 
 
@@ -4649,6 +4898,147 @@ public static string ICTPDMatrixDeepBody(SICTAnalyticalContext context,SICTAnaly
   }
 
 
+
+
+
+
+
+
+
+
+public class SICTSweepHistoryEvent {
+public SICTRangeLiquidityEvent evt=new SICTRangeLiquidityEvent();
+public long pool_time;
+public long first_confirmed;
+public long previous_wick_time;
+public double previous_wick;
+public int bars_from_first;
+public int bars_from_previous;
+}
+
+
+public static bool ICTSweepHistoryPrefer(SICTSweepHistoryEvent a,SICTSweepHistoryEvent b) {
+
+
+   bool repeated=a.evt.sweep_number>=2,other=b.evt.sweep_number>=2;
+   if(repeated!=other) return repeated;
+   if(a.evt.confirmed_at!=b.evt.confirmed_at) return a.evt.confirmed_at>b.evt.confirmed_at;
+   if(a.evt.sweep_number!=b.evt.sweep_number) return a.evt.sweep_number>b.evt.sweep_number;
+   return a.pool_time<b.pool_time;
+  }
+
+public static void ICTSweepHistoryKeep(ref SICTSweepHistoryEvent[] result_out,SICTSweepHistoryEvent v) {
+   int size=ArraySize(result_out),worst=0;
+   if(size<ICT_SWEEP_HISTORY_MAX) { ArrayResize(ref result_out,size+1); result_out[size]=v; return; }
+   for(int i=1;i<size;i++) if(ICTSweepHistoryPrefer(result_out[worst],result_out[i])) worst=i;
+   if(ICTSweepHistoryPrefer(v,result_out[worst])) result_out[worst]=v;
+  }
+
+public static bool ICTSweepHistoryVisible(SICTSweepHistoryEvent v,long oldest,long asof,int window,bool show1,bool show2,bool show_more) {
+   int number=v.evt.sweep_number;
+   return number>=1 && v.evt.wick_time>=oldest && v.evt.confirmed_at<=asof &&
+      v.evt.confirmed_at>v.evt.bar_time && v.bars_from_first>=0 && v.bars_from_first<=window &&
+      (number==1 ? show1 : number==2 ? show2 : show_more);
+  }
+
+
+
+
+public static bool ICTBuildSweepHistory(string symbol,int tf,MqlRates[] rates,int count,long asof,int window,double tick,SICTRangeConfig c,ref SICTSweepHistoryEvent[] result_out) {
+   ArrayResize(ref result_out,0);
+   if(symbol=="" || tf==PERIOD_CURRENT || PeriodSeconds(tf)<=0 || ArrayGetAsSeries(rates) ||
+      count<1 || count>ArraySize(rates) || count>2000 || window<1 || window>1000 ||
+      !MathIsValidNumber(tick) || tick<=0 || c.left<1 || c.right<1 || c.left>50 || c.right>50 ||
+      c.sweep_min_bars<1 || c.sweep_validation_bars<1 || c.breakout_bars<2 ||
+      !MathIsValidNumber(c.penetration_ticks) || c.penetration_ticks<0 ||
+      !MathIsValidNumber(c.penetration_atr) || c.penetration_atr<0 ||
+      !MathIsValidNumber(c.sweep_rejection_ticks) || c.sweep_rejection_ticks<0 ||
+      !MathIsValidNumber(c.sweep_tolerance_ticks) || c.sweep_tolerance_ticks<0) return false;
+   int n=ICTClosedPrefix(rates,count,tf,asof);
+   if(n<window+c.left+c.right+16 || !SRMPValidDetectorRates(rates,n)) return false;
+   long oldest=rates[n-window].time;
+   for(int p=(int)MathMax(c.left,15);p+c.right+1<n;p++)
+      for(int side=-1;side<=1;side+=2)
+        {
+         if(!SRMPConfirmedSwingAt(rates,p+c.right+1,p,c.left,c.right,side>0)) continue;
+         double level=(side>0 ? rates[p].high : rates[p].low);
+         long available=ICTBarClose(tf,rates[p+c.right].time);
+         string pool=symbol+"|"+IntegerToString((int)tf)+"|SWING|"+
+            IntegerToString((long)rates[p].time)+"|"+IntegerToString(side);
+         SICTSweepSequence sequence=new SICTSweepSequence();
+         ICTSweepSequenceStart(sequence,pool,side,level,available);
+         int first=-1,previous=-1;
+         for(int i=p+c.right+1;i<n && sequence.valid;i++)
+           {
+            double penetration=MathMax(c.penetration_ticks*tick,c.penetration_atr*ICTPriorATR(rates,i));
+            ICTSweepSequenceStep(sequence,rates[i],PeriodSeconds(tf),penetration+c.sweep_tolerance_ticks*tick,
+               c.sweep_rejection_ticks*tick,c.sweep_min_bars,c.sweep_validation_bars,c.breakout_bars,
+               ICTBarClose(tf,rates[i].time));
+            if(sequence.count<1) continue;
+            SICTSweepRecord e=sequence.events[sequence.count-1];
+            if(e.status!=ICT_SWEEP_CONFIRMED || e.confirmed_at!=ICTBarClose(tf,rates[i].time)) continue;
+            if(first<0) first=i;
+
+            if(e.event_time>=oldest && i-first<=window)
+              {
+               SICTSweepHistoryEvent v=new SICTSweepHistoryEvent(); ZeroMemory(v);
+               v.pool_time=rates[p].time; v.first_confirmed=ICTBarClose(tf,rates[first].time);
+               v.bars_from_first=i-first; v.bars_from_previous=(previous<0 ? 0 : i-previous);
+               v.evt.id=pool+"|"+IntegerToString(e.number);
+               v.evt.pool_id=pool; v.evt.source_tf=tf; v.evt.event_tf=tf;
+               v.evt.type=IR_EVENT_LIQUIDITY_SWEEP; v.evt.membership=IR_OUTSIDE;
+               v.evt.side=side; v.evt.sweep_number=e.number; v.evt.level=level;
+               v.evt.wick_time=e.event_time; v.evt.wick=e.extreme;
+               v.evt.bar_time=rates[i].time; v.evt.confirmed_at=e.confirmed_at; v.evt.close=rates[i].close;
+               if(e.number>1)
+                 { v.previous_wick_time=sequence.events[e.number-2].event_time;
+                   v.previous_wick=sequence.events[e.number-2].extreme; }
+               ICTSweepHistoryKeep(ref result_out,v);
+              }
+            previous=i;
+           }
+        }
+   return true;
+  }
+
+public static int ICTSweepHistorySelect(SICTSweepHistoryEvent[] events,long oldest,long asof,int window,bool show1,bool show2,bool show_more,int maximum,ref int[] selected) {
+   ArrayResize(ref selected,0);
+   for(int slot=0;slot<maximum;slot++)
+     {
+      int best=-1;
+      for(int i=0;i<ArraySize(events);i++)
+        {
+         if(!ICTSweepHistoryVisible(events[i],oldest,asof,window,show1,show2,show_more)) continue;
+         bool duplicate=false;
+         for(int j=0;j<ArraySize(selected);j++)
+           {
+            SICTRangeLiquidityEvent prior=events[selected[j]].evt;
+            if(prior.wick_time==events[i].evt.wick_time && prior.side==events[i].evt.side &&
+               prior.event_tf==events[i].evt.event_tf) { duplicate=true; break; }
+           }
+         if(!duplicate && (best<0 || ICTSweepHistoryPrefer(events[i],events[best]))) best=i;
+        }
+      if(best<0) break;
+      ArrayResize(ref selected,slot+1); selected[slot]=best;
+     }
+   return ArraySize(selected);
+  }
+
+
+
+public static int ICTSweepHistoryContext(SICTSweepHistoryEvent evt,SICTSweepHistoryEvent[] higher,long oldest) {
+   int best=-1;
+   for(int i=0;i<ArraySize(higher);i++)
+     {
+      SICTRangeLiquidityEvent e=higher[i].evt;
+      if(PeriodSeconds(e.event_tf)<=PeriodSeconds(evt.evt.event_tf) || e.wick_time<oldest ||
+         e.confirmed_at>evt.evt.confirmed_at) continue;
+      if(best<0 || e.confirmed_at>higher[best].evt.confirmed_at) best=i;
+     }
+   return best;
+  }
+
+
 public static string ICTUnifiedSMTDiagnostic(SICTUnifiedSnapshot snapshot,int direction) {
    if(!snapshot.valid) return "UNAVAILABLE: shared snapshot invalid";
    if(direction!=1 && direction!=-1) return "UNKNOWN: decision direction unavailable";
@@ -6195,7 +6585,7 @@ public static void TestPDMatrixRowsAndFreshness() {
    SICTRangeSnapshot r=new SICTRangeSnapshot(); SICTUnifiedSnapshot u=new SICTUnifiedSnapshot(); PDMatrixFixture(r,u);
    string body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
    Check("PD legacy displays twelve rows and reports two omitted",PDMatrixOccurrences(body,"RANGE | ")==12 &&
-      StringFind(body,"12 / 14")>=0 && StringFind(body,"Breaker")>=0);
+      StringFind(body,"12 / 14")>=0 && StringFind(body,"RANGE | BREAKER")>=0);
    r.zone_count=12; body=ICTPDMatrixBody(r,u,false,"TEST",PERIOD_M5,100300);
    Check("PD exact row cap does not claim truncation",PDMatrixOccurrences(body,"RANGE | ")==12 && StringFind(body,"12 /")<0);
    r.zone_count=4; body=ICTPDMatrixBody(r,u,true,"TEST",PERIOD_M5,100300);
@@ -6285,6 +6675,235 @@ public static void TestPDMatrixDeep() {
    Check("PD missing DNN retains current reason",StringFind(ICTPDMatrixDeepBody(c,d,s,PERIOD_M5,"TEST",PERIOD_M5,100300,"DL disabled"),"DL disabled")>=0);
   }
 public static void RunICTPDArrayFixtures() { TestPDMatrixRowsAndFreshness(); TestPDMatrixMTF(); TestPDMatrixDeep(); }
+
+
+
+
+public static void ICTSweepHistoryFixture(ref MqlRates[] r,SICTRangeConfig c) {
+   ICTDefaultRangeConfig(c); c.penetration_atr=0; c.penetration_ticks=1;
+   ArrayResize(ref r,145);
+   for(int i=0;i<145;i++)
+     {
+      MqlRates b=new MqlRates(); ZeroMemory(b); b.time=Stamp("2026.10.01")+i*300;
+      b.open=100; b.close=100; b.high=102; b.low=98; r[i]=b;
+     }
+   r[20].high=110;
+   r[40].high=111; r[80].high=111; r[130].high=111;
+  }
+public static int ICTSweepHistoryFixtureFind(SICTSweepHistoryEvent[] events,long pool,int number) {
+   for(int i=0;i<ArraySize(events);i++)
+      if(events[i].pool_time==pool && events[i].evt.sweep_number==number) return i;
+   return -1;
+  }
+public static void RunICTSweepSpacingFixtures() {
+   MqlRates[] rates=InitArray<MqlRates>(0); SICTRangeConfig c=new SICTRangeConfig(); ICTSweepHistoryFixture(ref rates,c);
+   SICTSweepSequence sequence=new SICTSweepSequence(); ICTSweepSequenceStart(sequence,"POOL",1,110,rates[40].time);
+   for(int i=40;i<=43;i++)
+     {
+      if(i>=42) rates[i].high=111;
+      ICTSweepSequenceStep(sequence,rates[i],300,0.01,0.03,2,3,2);
+      if(i==42) Check("SWEEP minimum two bars rearms but cannot sweep on rearm candle",sequence.count==1 && sequence.armed);
+     }
+   Check("SWEEP next independent candle records exact three-bar spacing",
+      sequence.count==2 && sequence.events[1].bars_after_previous==3);
+   ICTSweepSequenceStep(sequence,rates[43],300,0.01,0.03,2,3,2);
+   Check("SWEEP duplicate bar cannot advance count or spacing",sequence.count==2 && sequence.bars_after_confirmation==0);
+
+
+   ICTSweepHistoryFixture(ref rates,c); rates[80].high=102; rates[129].high=112; rates[129].close=111;
+   SICTSweepHistoryEvent[] events=InitArray<SICTSweepHistoryEvent>(0);
+   ICTBuildSweepHistory("TEST",PERIOD_M5,rates,145,ICTBarClose(PERIOD_M5,rates[144].time),90,0.01,c,ref events);
+   int second=ICTSweepHistoryFixtureFind(events,rates[20].time,2);
+   Check("SWEEP delayed reclaim at 90 includes wick from bar 89",second>=0 &&
+      events[second].bars_from_first==90 && events[second].evt.wick_time==rates[129].time);
+   ICTSweepHistoryFixture(ref rates,c); rates[80].high=102; rates[130].high=112; rates[130].close=111;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,rates,145,ICTBarClose(PERIOD_M5,rates[144].time),90,0.01,c,ref events);
+   Check("SWEEP wick at 90 cannot pass when reclaim closes at 91",ICTSweepHistoryFixtureFind(events,rates[20].time,2)<0);
+
+   SICTRangeSnapshot s=new SICTRangeSnapshot(); ZeroMemory(s); s.sweep_event_count=3;
+   for(int i=0;i<3;i++)
+     { s.sweep_events[i].pool_id="POOL"; s.sweep_events[i].side=1; s.sweep_events[i].number=i+1;
+       s.sweep_events[i].status=ICT_SWEEP_CONFIRMED; }
+   s.sweep_events[1].bars_after_previous=40; s.sweep_events[2].bars_after_previous=50;
+   Check("SWEEP native #3 at 90 sums #1-to-#2 and #2-to-#3",ICTSweepBarsFromFirst(s,"POOL",1,3)==90 &&
+      ICTSweepSecondWithinWindow(s,"POOL",1,3,90));
+   s.sweep_events[2].bars_after_previous=51;
+   Check("SWEEP native #3 at 91 fails despite short last interval",!ICTSweepSecondWithinWindow(s,"POOL",1,3,90));
+   s.sweep_events[1].side=-1;
+   Check("SWEEP native spacing cannot mix pool sides",ICTSweepBarsFromFirst(s,"POOL",1,3)<0);
+   s.sweep_events[1].side=1; s.sweep_events[1].status=ICT_SWEEP_CANDIDATE;
+   Check("SWEEP native #3 requires confirmed preceding sweeps",ICTSweepBarsFromFirst(s,"POOL",1,3)<0);
+  }
+
+public static void RunICTSweepNativeDisplayFixtures() {
+   MqlRates[] rates=InitArray<MqlRates>(0); SICTRangeConfig c=new SICTRangeConfig(); ICTSweepHistoryFixture(ref rates,c);
+   SICTRangeSnapshot s=new SICTRangeSnapshot(); ZeroMemory(s); s.ltf=PERIOD_M5; s.as_of=ICTBarClose(PERIOD_M5,rates[144].time);
+   s.liquidity_event_count=3;
+   for(int i=0;i<3;i++)
+     {
+      s.liquidity_events[i].pool_id="MINOR_HIGH"; s.liquidity_events[i].side=1;
+      s.liquidity_events[i].type=IR_EVENT_LIQUIDITY_SWEEP; s.liquidity_events[i].event_tf=PERIOD_M5;
+      s.liquidity_events[i].sweep_number=i+1; s.liquidity_events[i].level=110;
+      int bar=(i==0 ? 40 : i==1 ? 80 : 130);
+      s.liquidity_events[i].bar_time=rates[bar].time;
+      s.liquidity_events[i].confirmed_at=ICTBarClose(PERIOD_M5,rates[bar].time);
+     }
+   SICTRangeLiquidityEvent first=new SICTRangeLiquidityEvent();
+   Check("SWEEP non-boundary #2 finds native #1 without boundary sequence",
+      s.sweep_event_count==0 && ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   Check("SWEEP non-boundary #2 measures actual closed bars",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      first.confirmed_at,s.liquidity_events[1].confirmed_at)==40);
+   Check("SWEEP non-boundary #3 finds original #1",ICTSweepLiquidityFirst(s,s.liquidity_events[2],first) &&
+      ICTSweepClosedBarDistance(rates,145,s.ltf,first.confirmed_at,s.liquidity_events[2].confirmed_at)==90);
+   for(int i=60;i<145;i++) rates[i].time+=2*86400;
+   Check("SWEEP native bar distance ignores weekend duration",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[130].time))==90);
+   Check("SWEEP native bar distance distinguishes 91",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[131].time))==91);
+   Check("SWEEP native bar distance rejects missing confirmation endpoints",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      ICTBarClose(s.ltf,rates[40].time)+1,ICTBarClose(s.ltf,rates[130].time))<0);
+   rates[140].high=0;
+   Check("SWEEP native count ignores malformed future candles",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[130].time))==90);
+   rates[60].time=rates[59].time;
+   Check("SWEEP native count rejects duplicate closed candles",ICTSweepClosedBarDistance(rates,145,s.ltf,
+      ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[130].time))<0);
+   s.liquidity_events[0].pool_id="OTHER";
+   Check("SWEEP non-boundary cannot borrow #1 from another pool",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   s.liquidity_events[0].pool_id="MINOR_HIGH"; s.liquidity_events[0].side=-1;
+   Check("SWEEP non-boundary cannot borrow opposite-side #1",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   s.liquidity_events[0].side=1; s.liquidity_events[0].event_tf=PERIOD_H1;
+   Check("SWEEP non-boundary cannot borrow higher-TF #1",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   s.liquidity_events[0].event_tf=PERIOD_M5; s.liquidity_events[0].type=IR_EVENT_FALSE_BREAKOUT;
+   Check("SWEEP false breakout cannot masquerade as first sweep",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+  }
+
+public static void RunICTSweepHistoryFixtures() {
+   RunICTSweepSpacingFixtures();
+   RunICTSweepNativeDisplayFixtures();
+   MqlRates[] r=InitArray<MqlRates>(0); SICTRangeConfig c=new SICTRangeConfig(); SICTSweepHistoryEvent[] events=InitArray<SICTSweepHistoryEvent>(0);
+   ICTSweepHistoryFixture(ref r,c);
+   long asof=ICTBarClose(PERIOD_M5,r[144].time);
+   Check("SWEEP HISTORY accepts independent chart TF without range snapshot",
+      ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events));
+   int second=ICTSweepHistoryFixtureFind(events,r[20].time,2),third=ICTSweepHistoryFixtureFind(events,r[20].time,3);
+   Check("SWEEP HISTORY retains #2 when #1 is before visible window",second>=0);
+   Check("SWEEP HISTORY includes #3 exactly 90 candles from #1",third>=0);
+   if(second<0 || third<0) return;
+   Check("SWEEP HISTORY counts source bars from first and previous",
+      events[second].bars_from_first==40 && events[third].bars_from_first==90 && events[third].bars_from_previous==50);
+   Check("SWEEP HISTORY connection uses same pool previous wick",
+      events[third].previous_wick_time==r[80].time && events[third].evt.event_tf==PERIOD_M5);
+   string stable=events[second].evt.id;
+
+   for(int i=60;i<145;i++) r[i].time+=2*86400;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,ICTBarClose(PERIOD_M5,r[144].time),90,0.01,c,ref events);
+   second=ICTSweepHistoryFixtureFind(events,r[20].time,2); third=ICTSweepHistoryFixtureFind(events,r[20].time,3);
+   Check("SWEEP HISTORY weekend gap preserves #2 ID and 90-bar #3",second>=0 && third>=0 &&
+      events[second].evt.id==stable && events[third].bars_from_first==90);
+   ICTSweepHistoryFixture(ref r,c); r[130].high=102; r[131].high=111;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events);
+   Check("SWEEP HISTORY excludes #3 at 91 bars, does not relabel it",
+      ICTSweepHistoryFixtureFind(events,r[20].time,3)<0 && ICTSweepHistoryFixtureFind(events,r[20].time,2)>=0);
+   ICTSweepHistoryFixture(ref r,c);
+
+
+   r[140].high=0;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,r[130].time+150,90,0.01,c,ref events);
+   Check("SWEEP HISTORY excludes forming candle and ignores future OHLC",
+      ICTSweepHistoryFixtureFind(events,r[20].time,3)<0 && ICTSweepHistoryFixtureFind(events,r[20].time,2)>=0);
+   ICTSweepHistoryFixture(ref r,c); r[81].high=112; r[82].high=112;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events);
+   third=ICTSweepHistoryFixtureFind(events,r[20].time,3);
+   Check("SWEEP HISTORY rejects repeated wicks before later-bar rearm",
+      third>=0 && events[third].evt.wick_time==r[130].time);
+   ICTSweepHistoryFixture(ref r,c);
+   r[60].close=112; r[60].high=113; r[61].close=112; r[61].high=113;
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events);
+   Check("SWEEP HISTORY invalidated pool cannot emit later #2",
+      ICTSweepHistoryFixtureFind(events,r[20].time,2)<0);
+   ICTSweepHistoryFixture(ref r,c);
+   for(int i=0;i<145;i++)
+     {
+      double high=r[i].high; r[i].high=200-r[i].low; r[i].low=200-high;
+      r[i].open=200-r[i].open; r[i].close=200-r[i].close;
+     }
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events);
+   third=ICTSweepHistoryFixtureFind(events,r[20].time,3);
+   Check("SWEEP HISTORY mirrored SSL triple sweep",third>=0 && events[third].evt.side==-1);
+   ICTSweepHistoryFixture(ref r,c);
+   MqlDateTime month=new MqlDateTime(); ZeroMemory(month); month.year=2014; month.mon=1; month.day=1;
+   for(int i=0;i<145;i++)
+     { r[i].time=StructToTime(month); if(month.mon==12) { month.mon=1; month.year++; } else month.mon++; }
+   ICTBuildSweepHistory("TEST",PERIOD_MN1,r,145,ICTBarClose(PERIOD_MN1,r[144].time),90,0.01,c,ref events);
+   third=ICTSweepHistoryFixtureFind(events,r[20].time,3);
+   Check("SWEEP HISTORY MN1 confirms at calendar month boundary",third>=0 &&
+      events[third].evt.confirmed_at==ICTBarClose(PERIOD_MN1,r[130].time) && events[third].bars_from_first==90);
+
+   ICTSweepHistoryFixture(ref r,c);
+   ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events);
+   int[] selected=InitArray<int>(0);
+   Check("SWEEP HISTORY one-slot budget prioritizes recent repeated sweep",
+      ICTSweepHistorySelect(events,r[55].time,asof,90,true,true,true,1,ref selected)==1 &&
+      events[selected[0]].evt.sweep_number==3);
+   Check("SWEEP HISTORY #2 toggle works independently of #3",
+      ICTSweepHistorySelect(events,r[55].time,asof,90,false,true,false,6,ref selected)==1 &&
+      events[selected[0]].evt.sweep_number==2);
+   Check("SWEEP HISTORY all display toggles clear selection",
+      ICTSweepHistorySelect(events,r[55].time,asof,90,false,false,false,6,ref selected)==0);
+   SICTSweepHistoryEvent[] higher=InitArray<SICTSweepHistoryEvent>(0); ArrayResize(ref higher,2);
+
+
+   for(int i=0;i<2;i++)
+     {
+      ZeroMemory(higher[i]); higher[i].evt.event_tf=PERIOD_H1;
+      higher[i].evt.wick_time=events[0].evt.wick_time;
+      higher[i].evt.confirmed_at=events[0].evt.confirmed_at+i*3600;
+     }
+   Check("SWEEP HISTORY HTF context excludes future reclaim",
+      ICTSweepHistoryContext(events[0],higher,r[55].time)==0);
+   higher[0].evt.event_tf=PERIOD_M1;
+   Check("SWEEP HISTORY lower TF cannot masquerade as HTF context",
+      ICTSweepHistoryContext(events[0],higher,r[55].time)<0);
+   Check("SWEEP HISTORY context fixtures preserve chart evt",
+      events[0].evt.event_tf==PERIOD_M5 && higher[1].evt.event_tf==PERIOD_H1 &&
+      higher[1].evt.confirmed_at==events[0].evt.confirmed_at+3600);
+   r[60].time=r[59].time;
+   Check("SWEEP HISTORY invalid closed data clears cached results",
+      !ICTBuildSweepHistory("TEST",PERIOD_M5,r,145,asof,90,0.01,c,ref events) && ArraySize(events)==0);
+
+   SICTRangeSnapshot s=new SICTRangeSnapshot(); ZeroMemory(s); s.sweep_event_count=2;
+   for(int i=0;i<2;i++)
+     { s.sweep_events[i].pool_id="pool"; s.sweep_events[i].side=1;
+       s.sweep_events[i].number=i+1; s.sweep_events[i].status=ICT_SWEEP_CONFIRMED; }
+   Check("SWEEP native unknown spacing cannot pass horizon",!ICTSweepSecondWithinWindow(s,"pool",1,2,90));
+   s.sweep_events[1].bars_after_previous=90;
+   Check("SWEEP native spacing 90 passes horizon",ICTSweepSecondWithinWindow(s,"pool",1,2,90));
+   s.sweep_events[1].bars_after_previous=91;
+   Check("SWEEP native spacing 91 fails horizon",!ICTSweepSecondWithinWindow(s,"pool",1,2,90));
+
+
+   s.schema=ICT_RANGE_SCHEMA; s.as_of=asof;
+   for(int i=0;i<2;i++)
+     {
+      s.sweep_events[i].level=110; s.sweep_events[i].extreme=111; s.sweep_events[i].depth=1;
+      s.sweep_events[i].event_time=r[40+i*90].time;
+      s.sweep_events[i].confirmed_at=ICTBarClose(PERIOD_M5,s.sweep_events[i].event_time);
+     }
+   s.sweep_events[1].bars_after_previous=90;
+   double[] numbers=InitArray<double>(0); string[] strings=InitArray<string>(0); SICTRangeSnapshot decoded=new SICTRangeSnapshot();
+   ICTRangePack(s,ref numbers,ref strings);
+   Check("SWEEP bridge preserves spacing and second-sweep display gate",
+      ICTRangeUnpack(numbers,strings,decoded) && decoded.sweep_event_count==2 &&
+      decoded.sweep_events[0].bars_after_previous==0 && decoded.sweep_events[1].bars_after_previous==90 &&
+      ICTSweepSecondWithinWindow(decoded,"pool",1,2,90));
+   ArrayResize(ref numbers,ArraySize(numbers)-1);
+   Check("SWEEP bridge rejects truncated schema payload",!ICTRangeUnpack(numbers,strings,decoded));
+   s.schema=ICT_RANGE_SCHEMA-1; ICTRangePack(s,ref numbers,ref strings);
+   Check("SWEEP bridge rejects previous schema",!ICTRangeUnpack(numbers,strings,decoded));
+   s.schema=ICT_RANGE_SCHEMA; s.sweep_events[1].bars_after_previous=-1; ICTRangePack(s,ref numbers,ref strings);
+   Check("SWEEP bridge rejects negative source-candle spacing",!ICTRangeUnpack(numbers,strings,decoded));
+  }
 
 
 public class SICTChartRect {

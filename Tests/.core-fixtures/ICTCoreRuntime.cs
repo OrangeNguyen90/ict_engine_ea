@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 using System.Text;
-public static class ICTCoreRuntime_67efca10a3594d1c98412b703d1b6381 {
+public static class ICTCoreRuntime_54d2dabb5c724744a913770552927ae8 {
  public const double DBL_MAX=double.MaxValue;
  public static double ICTNumber(object value){return Convert.ToDouble(value,System.Globalization.CultureInfo.InvariantCulture);}
  public const int PERIOD_CURRENT=0,PERIOD_M1=1,PERIOD_M2=2,PERIOD_M3=3,PERIOD_M4=4,PERIOD_M5=5,PERIOD_M6=6,PERIOD_M10=10,PERIOD_M12=12,PERIOD_M15=15,PERIOD_M20=20,PERIOD_M30=30;
@@ -2180,11 +2180,10 @@ public static bool ICTSweepSecondWithinWindow(SICTRangeSnapshot s,string pool_id
 
 
 
-public static bool ICTSweepLiquidityFirst(SICTRangeSnapshot s,SICTRangeLiquidityEvent e,SICTRangeLiquidityEvent first) {
-   ZeroMemory(first);
+public static int ICTSweepLiquidityFirstIndex(SICTRangeSnapshot s,SICTRangeLiquidityEvent e) {
    if(e.type!=IR_EVENT_LIQUIDITY_SWEEP || e.sweep_number<2 || e.pool_id=="" ||
       (e.side!=1 && e.side!=-1) || e.event_tf!=s.ltf || e.confirmed_at>s.as_of ||
-      e.confirmed_at<=e.bar_time) return false;
+      e.confirmed_at<=e.bar_time) return -1;
    int found=-1;
    for(int i=0;i<s.liquidity_event_count && i<ICT_RANGE_LIQUIDITY_EVENTS;i++)
      {
@@ -2192,11 +2191,10 @@ public static bool ICTSweepLiquidityFirst(SICTRangeSnapshot s,SICTRangeLiquidity
       if(prior.type!=IR_EVENT_LIQUIDITY_SWEEP || prior.pool_id!=e.pool_id || prior.side!=e.side ||
          prior.event_tf!=e.event_tf || prior.sweep_number!=1 || prior.level!=e.level ||
          prior.confirmed_at<=prior.bar_time || prior.confirmed_at>=e.confirmed_at) continue;
-      if(found>=0) return false;
+      if(found>=0) return -1;
       found=i;
      }
-   if(found<0) return false;
-   first=s.liquidity_events[found]; return true;
+   return found;
   }
 
 public static int ICTSweepClosedBarDistance(MqlRates[] rates,int count,int tf,long first_confirmed,long confirmed) {
@@ -3443,6 +3441,25 @@ public static double ICTConservativeRiskCapital(double reference,double balance,
    if(!ICTPositionCapitalValid(reference) || !ICTPositionCapitalValid(balance) ||
       !ICTPositionCapitalValid(equity)) return 0.0;
    return MathMin(reference,MathMin(balance,equity));
+  }
+
+
+
+
+public static double ICTAdaptiveRiskPercent(double total_loss_percent,double configured_percent,bool adaptive=true) {
+   if(!MathIsValidNumber(total_loss_percent) || total_loss_percent<0.0 ||
+      !MathIsValidNumber(configured_percent) || configured_percent<=0.0 || configured_percent>0.60)
+      return -1.0;
+   if(total_loss_percent>=5.0) return 0.0;
+   double cap=0.60;
+   if(adaptive)
+     {
+      if(total_loss_percent>=4.0) cap=0.10;
+      else if(total_loss_percent>=3.0) cap=0.25;
+      else if(total_loss_percent>=2.0) cap=0.35;
+      else if(total_loss_percent>=1.0) cap=0.50;
+     }
+   return MathMin(configured_percent,cap);
   }
 
 
@@ -5832,6 +5849,16 @@ public static void TestLivePositionRisk() {
   }
 
 public static void TestLiveAccountRiskBudgets() {
+   Check("adaptive below one percent",ICTAdaptiveRiskPercent(0.999,0.60)==0.60);
+   Check("adaptive at one percent",ICTAdaptiveRiskPercent(1.0,0.60)==0.50);
+   Check("adaptive at two percent",ICTAdaptiveRiskPercent(2.0,0.60)==0.35);
+   Check("adaptive at three percent",ICTAdaptiveRiskPercent(3.0,0.60)==0.25);
+   Check("adaptive at four percent",ICTAdaptiveRiskPercent(4.0,0.60)==0.10);
+   Check("adaptive locks at five percent",ICTAdaptiveRiskPercent(5.0,0.60)==0.0);
+   Check("adaptive respects lower user risk",ICTAdaptiveRiskPercent(2.0,0.20)==0.20);
+   Check("unapproved experimental risk is rejected",ICTAdaptiveRiskPercent(0.0,0.75)<0.0);
+   Check("invalid loss is not treated as normal",ICTAdaptiveRiskPercent(-1.0,0.60)<0.0);
+   Check("fixed mode retains account lock",ICTAdaptiveRiskPercent(5.0,0.60,false)==0.0);
    Check("entry capital shrinks with equity",ICTConservativeRiskCapital(10000,9000,8000)==8000);
    Check("floating profit cannot enlarge trade capital above balance",ICTConservativeRiskCapital(10000,9000,11000)==9000);
    Check("deposits cannot enlarge a fixed protection reference",ICTConservativeRiskCapital(10000,11000,12000)==10000);
@@ -6748,13 +6775,13 @@ public static void RunICTSweepNativeDisplayFixtures() {
       s.liquidity_events[i].bar_time=rates[bar].time;
       s.liquidity_events[i].confirmed_at=ICTBarClose(PERIOD_M5,rates[bar].time);
      }
-   SICTRangeLiquidityEvent first=new SICTRangeLiquidityEvent();
+   int first=ICTSweepLiquidityFirstIndex(s,s.liquidity_events[1]);
    Check("SWEEP non-boundary #2 finds native #1 without boundary sequence",
-      s.sweep_event_count==0 && ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+      s.sweep_event_count==0 && first==0);
    Check("SWEEP non-boundary #2 measures actual closed bars",ICTSweepClosedBarDistance(rates,145,s.ltf,
-      first.confirmed_at,s.liquidity_events[1].confirmed_at)==40);
-   Check("SWEEP non-boundary #3 finds original #1",ICTSweepLiquidityFirst(s,s.liquidity_events[2],first) &&
-      ICTSweepClosedBarDistance(rates,145,s.ltf,first.confirmed_at,s.liquidity_events[2].confirmed_at)==90);
+      s.liquidity_events[0].confirmed_at,s.liquidity_events[1].confirmed_at)==40);
+   Check("SWEEP non-boundary #3 finds original #1",ICTSweepLiquidityFirstIndex(s,s.liquidity_events[2])==0 &&
+      ICTSweepClosedBarDistance(rates,145,s.ltf,s.liquidity_events[0].confirmed_at,s.liquidity_events[2].confirmed_at)==90);
    for(int i=60;i<145;i++) rates[i].time+=2*86400;
    Check("SWEEP native bar distance ignores weekend duration",ICTSweepClosedBarDistance(rates,145,s.ltf,
       ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[130].time))==90);
@@ -6769,13 +6796,13 @@ public static void RunICTSweepNativeDisplayFixtures() {
    Check("SWEEP native count rejects duplicate closed candles",ICTSweepClosedBarDistance(rates,145,s.ltf,
       ICTBarClose(s.ltf,rates[40].time),ICTBarClose(s.ltf,rates[130].time))<0);
    s.liquidity_events[0].pool_id="OTHER";
-   Check("SWEEP non-boundary cannot borrow #1 from another pool",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   Check("SWEEP non-boundary cannot borrow #1 from another pool",ICTSweepLiquidityFirstIndex(s,s.liquidity_events[1])<0);
    s.liquidity_events[0].pool_id="MINOR_HIGH"; s.liquidity_events[0].side=-1;
-   Check("SWEEP non-boundary cannot borrow opposite-side #1",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   Check("SWEEP non-boundary cannot borrow opposite-side #1",ICTSweepLiquidityFirstIndex(s,s.liquidity_events[1])<0);
    s.liquidity_events[0].side=1; s.liquidity_events[0].event_tf=PERIOD_H1;
-   Check("SWEEP non-boundary cannot borrow higher-TF #1",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   Check("SWEEP non-boundary cannot borrow higher-TF #1",ICTSweepLiquidityFirstIndex(s,s.liquidity_events[1])<0);
    s.liquidity_events[0].event_tf=PERIOD_M5; s.liquidity_events[0].type=IR_EVENT_FALSE_BREAKOUT;
-   Check("SWEEP false breakout cannot masquerade as first sweep",!ICTSweepLiquidityFirst(s,s.liquidity_events[1],first));
+   Check("SWEEP false breakout cannot masquerade as first sweep",ICTSweepLiquidityFirstIndex(s,s.liquidity_events[1])<0);
   }
 
 public static void RunICTSweepHistoryFixtures() {

@@ -301,15 +301,15 @@ void ICTRenderPositionRiskPanel(const string prefix,const SICTPositionRiskSnapsh
    ObjectSetInteger(0,prefix+"panel",OBJPROP_SELECTABLE,true);
    ObjectSetString(0,prefix+"panel",OBJPROP_TOOLTIP,"Chọn và kéo nền để di chuyển bảng rủi ro");
    RMPanelLeft(prefix+"header",px+1,py+1,w-2,header-4);
-   ObjectSetInteger(0,prefix+"header",OBJPROP_BGCOLOR,C'25,40,60');
-   ICTPositionSummaryText(prefix+"title","RỦI RO & LỢI NHUẬN",px+56,py+10,w-70,size,C'241,246,253',true,"");
+   ObjectSetInteger(0,prefix+"header",OBJPROP_BGCOLOR,C'225,237,249');
+   ICTPositionSummaryText(prefix+"title","RỦI RO & LỢI NHUẬN",px+56,py+10,w-70,size,C'25,48,74',true,"");
    int status_level=ICTPositionSummarySeverity(s,2,portfolio_limit,daily_limit);
    string status=ICTPositionRiskStatus(s,portfolio_limit);
    ICTPositionSummaryText(prefix+"status",status,px+12,py+line+12,w-24,size,
-      status_level==3 ? C'255,139,146' : status_level==2 ? C'255,208,112' : C'138,199,255',true,status);
+      status_level==3 ? C'183,45,57' : status_level==2 ? C'156,102,0' : C'31,105,156',true,status);
    string permission=ICTExecutionPermissionLabel(s);
    ICTPositionSummaryText(prefix+"permission",permission,px+12,py+line*2+8,w-24,size,
-      StringFind(permission,"BLOCKED")>=0 ? C'255,151,157' : C'255,210,120',true,permission);
+      StringFind(permission,"BLOCKED")>=0 ? C'183,45,57' : C'156,102,0',true,permission);
    int label_width=(int)MathMin(155,MathMax(114,w*0.40));
    string detail=ICTPositionRiskBody(s);
     for(int i=0;i<12;i++)
@@ -319,11 +319,11 @@ void ICTRenderPositionRiskPanel(const string prefix,const SICTPositionRiskSnapsh
         { ObjectDelete(0,prefix+"band_"+suffix); ObjectDelete(0,prefix+"label_"+suffix); ObjectDelete(0,prefix+"value_"+suffix); continue; }
          int metric=ICTPositionSummaryMetric(i);
          int severity=ICTPositionSummarySeverity(s,metric,portfolio_limit,daily_limit,cumulative);
-      color bg=(i%2==0 ? C'27,34,45' : C'33,42,55');
-      color ink=C'230,237,247';
-      if(severity==1) { bg=C'21,58,46'; ink=C'121,239,180'; }
-      if(severity==2) { bg=C'65,49,23'; ink=C'255,210,120'; }
-      if(severity==3) { bg=C'70,30,39'; ink=C'255,151,157'; }
+      color bg=(i%2==0 ? C'246,249,253' : C'235,241,248');
+      color ink=C'39,52,68';
+      if(severity==1) { bg=C'224,245,234'; ink=C'24,112,69'; }
+      if(severity==2) { bg=C'255,243,213'; ink=C'143,91,0'; }
+      if(severity==3) { bg=C'255,229,230'; ink=C'166,39,50'; }
       int top=py+header+i*line;
       RMPanelLeft(prefix+"band_"+suffix,px+1,top,w-2,line);
       ObjectSetInteger(0,prefix+"band_"+suffix,OBJPROP_BGCOLOR,bg);
@@ -335,13 +335,13 @@ void ICTRenderPositionRiskPanel(const string prefix,const SICTPositionRiskSnapsh
          if(metric==3) tip="Ước tính có thể giảm thêm từ floating hiện tại tới SL, gồm dự phòng phí; lãi đã khóa tại SL không triệt tiêu phần lời có thể trả lại.\n"+tip;
          if(metric==7) tip="Margin/Equity; cảnh báo từ 20%, nghiêm trọng từ 33,33%. Đây là ngưỡng hiển thị, không tự đóng lệnh.\n"+tip;
          if(metric==11) tip="Trần tổng rủi ro đồng thời: "+DoubleToString(portfolio_limit,2)+"%; mục tiêu/lệnh có thể thấp hơn trần.\n"+tip;
-      ICTPositionSummaryText(prefix+"label_"+suffix,label,px+10,top+3,label_width-14,size,C'192,207,225',i<=5,tip);
+      ICTPositionSummaryText(prefix+"label_"+suffix,label,px+10,top+3,label_width-14,size,C'83,101,122',i<=5,tip);
       ICTPositionSummaryText(prefix+"value_"+suffix,value,px+label_width,top+3,w-label_width-10,size,ink,i<=5 || severity>=2,tip);
      }
    string note=s.currency+" | "+(s.capital_mode==ICT_POSITION_CONSERVATIVE ? "% theo min(Bal,Eq)" :
       s.capital_mode==ICT_POSITION_EQUITY ? "% theo Equity" : "% theo Balance")+
       " | 5 mục chính; rê chuột xem chi tiết";
-   ICTPositionSummaryText(prefix+"note",note,px+10,py+h-footer+3,w-20,8,C'163,183,207',false,detail);
+   ICTPositionSummaryText(prefix+"note",note,px+10,py+h-footer+3,w-20,8,C'91,108,128',false,detail);
    ICTPanelButton(prefix+"eye","👁","Ẩn bảng rủi ro",px+10,py+10,34,26,13);
    ObjectSetString(0,prefix+"eye",OBJPROP_FONT,"Segoe UI Emoji");
   }

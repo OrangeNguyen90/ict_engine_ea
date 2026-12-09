@@ -10,6 +10,7 @@ input int Sweep_Second_Maximum_Bars=90; // Closed LTF candles from #1 confirmati
 input group "Untouched BSL / SSL chart colors"
 input color Range_Untouched_BSL_Color=C'217,119,6'; // Amber; adjusted for chart contrast.
 input color Range_Untouched_SSL_Color=C'37,99,235'; // Blue; adjusted for chart contrast.
+input int Range_Untouched_Level_Width=3; // Shared by DecisionSupport and SmartDecision; visual emphasis only.
 
 int g_range_panel_page=0,g_range_panel_x=-1,g_range_panel_y=-1;
 bool g_range_panel_hidden=false;
@@ -250,8 +251,9 @@ void ICTRenderRange(const string prefix,const SICTRangeSnapshot &s,
        RMContextLine(name,l.price,ink,details+" | "+l.id+" | "+l.range_id);
        RMContextMarker(label,edge,l.price,details,ink);
        ICTChartLabelBold(label,untouched);
-       // MT5 renders non-solid line styles only at a width of one pixel.
-       ObjectSetInteger(0,name,OBJPROP_WIDTH,untouched ? 1 :
+       // Untouched SSL/BSL pools stay dashed and gain visual emphasis only;
+       // their identity, state, and signal participation are unchanged.
+       ObjectSetInteger(0,name,OBJPROP_WIDTH,untouched ? (int)MathMax(1,MathMin(5,Range_Untouched_Level_Width)) :
           (l.id==s.source_pool_id || l.id==s.target1_pool_id || l.id==s.target2_pool_id ? 2 : 1));
        ObjectSetInteger(0,name,OBJPROP_STYLE,untouched ? STYLE_DASH : STYLE_DOT);
        ObjectSetInteger(0,name,OBJPROP_BACK,!untouched);

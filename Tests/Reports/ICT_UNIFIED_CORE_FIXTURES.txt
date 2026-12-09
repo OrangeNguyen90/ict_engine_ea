@@ -1,6 +1,6 @@
 Production pure MQL algorithms and dashboard diagnostics executed through mechanical C# syntax adaptation (fixed clock, zero chart prices).
 NOT a MetaTrader runtime test or market backtest.
-UTC: 2026-12-04T13:43:29.3923106Z
+UTC: 2026-12-09T01:31:20.8930810Z
 ICTTimeframeMapper.mqh SHA256=C37D5FC59D797B2D230B8199A8FEAF38330670315B80F4E704F105510E15617D
 ICTSignalResult.mqh SHA256=0434CA6451FFA82019E59C18F683304619D8F577B3D5391D09364C22C0C3BE1E
 MarketStructure.mqh SHA256=A2EC1D46D4452C2664C942B199D822F90768EE36551B5A4C96D7F84913244291
@@ -15,13 +15,13 @@ OrderBlockScoring.mqh SHA256=000C4E715AC69342079E527CA4D3D258C906BCD698DCA3BBFDF
 ICTSweepSequence.mqh SHA256=BDDB0D0C59A8DBC32FE3BEB667CFA14CA831FA3530B91A86C413E611124E299B
 ICTStrongOrderBlock.mqh SHA256=0A0CDF3BBAF4ECFB6C50E37E2C675C185786DE83EACAD71FE7D069F4F127936B
 ICTDynamicSMT.mqh SHA256=AC4B7DB8D4A9B1C0E3DB8958726157F65B3555A43487AE8104A7DEE2A412DBF6
-ICTRangeTypes.mqh SHA256=7337F397D896EA643288836BBA8B12AA9AC2E6E707DC2F848218E2F8C486F19B
+ICTRangeTypes.mqh SHA256=3377B40A71F5B4FD4F0791D3EE8E72F85F1A2FE38FE96E160FEB89DBD945749B
 ICTRangeBridge.mqh SHA256=0DDB8F5841CD30BC79A6C78A795DC36993E35AAE5D8307B10DFD9650FCA10413
 ICTRangeEngine.mqh SHA256=00176BAC0514175FA18CE6144793542377F365473551C2B34E818EB4EDD46E2C
 ICTBalancedPriceRange.mqh SHA256=6A455A2AE30F2A4D27D5110BBFFFA95FA373E5E6B644E03B7AF80AB110383FDC
 ICTUnifiedAnalysis.mqh SHA256=689691200D06FBC47F1C81CF80ED27C0DBEBDC81EC8DF8A0C70735A84ADE5AAB
 ICTUnifiedBridge.mqh SHA256=21980AEC6F01FBB54A470828350B724D22F591A4825BD5A4D1ED3B3B9AB8FAF9
-ICTPositionRisk.mqh SHA256=C29AF5329356D1625CAD9D97C6DBA39997031C148E3634F0E8D7506EFD19C157
+ICTPositionRisk.mqh SHA256=C80A5DB393892820249ABE0394CEF31B9D7BB04C8D30A099DF51F8F465126622
 PositionPlanValidation.mqh SHA256=0D8CCD6F82D35FEAF87C51FD7E1F84E4B8A4E6F0162EB02DB0987B2531389189
 ICTStatisticalLearning.mqh SHA256=895A72E94DC63E0DADE2F7DBF19186B448701602AF572BF170BB8A0BE490BAFC
 ICTSweepFocus.mqh SHA256=BDCA016984040480355A24AF7210A29E16296ADBEB9F000FBDFCE10D8066C675
@@ -327,6 +327,16 @@ zero actual position volume is invalid PASS
 unknown position direction is invalid PASS
 hedged positions sum loss exposures instead of cancelling each other PASS
 locked stop profit never offsets another position risk PASS
+adaptive below one percent PASS
+adaptive at one percent PASS
+adaptive at two percent PASS
+adaptive at three percent PASS
+adaptive at four percent PASS
+adaptive locks at five percent PASS
+adaptive respects lower user risk PASS
+unapproved experimental risk is rejected PASS
+invalid loss is not treated as normal PASS
+fixed mode retains account lock PASS
 entry capital shrinks with equity PASS
 floating profit cannot enlarge trade capital above balance PASS
 deposits cannot enlarge a fixed protection reference PASS
@@ -703,8 +713,8 @@ SWEEP native #3 at 91 fails despite short last interval PASS
 SWEEP native spacing cannot mix pool sides PASS
 SWEEP native #3 requires confirmed preceding sweeps PASS
 SWEEP non-boundary #2 finds native #1 without boundary sequence PASS
-SWEEP non-boundary #2 measures actual closed bars FAIL
-SWEEP non-boundary #3 finds original #1 FAIL
+SWEEP non-boundary #2 measures actual closed bars PASS
+SWEEP non-boundary #3 finds original #1 PASS
 SWEEP native bar distance ignores weekend duration PASS
 SWEEP native bar distance distinguishes 91 PASS
 SWEEP native bar distance rejects missing confirmation endpoints PASS
@@ -740,4 +750,4 @@ SWEEP bridge preserves spacing and second-sweep display gate PASS
 SWEEP bridge rejects truncated schema payload PASS
 SWEEP bridge rejects previous schema PASS
 SWEEP bridge rejects negative source-candle spacing PASS
-ICTCoreFixtures RESULT checks=708 failures=2
+ICTCoreFixtures RESULT checks=718 failures=0

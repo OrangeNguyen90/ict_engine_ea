@@ -2,7 +2,7 @@
 
 **Rà soát nền: 26/11/2026; bổ sung so sánh chart, chẩn đoán EURUSD và bản vá hiển thị: 27/11/2026.** Đối chiếu mã nguồn trong workspace, báo cáo kiểm tra hiện có, profile chart đã lưu, payload runtime và tài liệu chính thức của MQL5. Hai EA quyết định đang dùng phiên bản nguồn **1.11**; Auto Trader **1.31**. Đây là tài liệu hướng dẫn và đối chiếu kỹ thuật, không phải báo cáo hiệu quả giao dịch.
 
-> **Kết luận hiện tại:** mapper ba khung, Dynamic SMT, Strong OB, snapshot dùng chung và lịch sử tín hiệu xác nhận đã có trong nhánh Smart. DecisionSupport vẫn có đường legacy/range riêng. Tiếp tục ngày **04/12/2026**: horizon hiển thị range sweep áp dụng cho #2/#3+ từ xác nhận #1; spacing native không thuộc boundary sequence được tính bằng nến đã đóng; nhãn và tooltip ghi khoảng nến cùng pool. **30/30 chương trình compile sạch** theo log ngày 04/12. Các fixture bổ sung đã được compile nhưng chưa chạy lại core runner; chưa đủ để nghiệm thu runtime MT5, hình ảnh chart hoặc lợi nhuận sau chi phí.
+> **Kết luận hiện tại:** mapper ba khung, Dynamic SMT, Strong OB, snapshot dùng chung và lịch sử tín hiệu xác nhận đã có trong nhánh Smart. DecisionSupport vẫn có đường legacy/range riêng. Tiếp tục ngày **09/12/2026**: fixture spacing/native display đã chạy qua core runner, **718/718 PASS**; 30/30 chương trình compile sạch theo log ngày 04/12. Chưa đủ để nghiệm thu runtime MT5, hình ảnh chart hoặc lợi nhuận sau chi phí.
 
 ## Mục lục và cách đọc
 
@@ -43,7 +43,7 @@ Tài liệu dùng các mức bằng chứng sau; một tính năng có thể đ�
 | Mục | Nội dung | Hiện trạng trong mã | Khoảng trống hoặc điều kiện nghiệm thu còn lại |
 | --- | --- | --- | --- |
 | 0 | Tận dụng EA hiện có, giữ quyền giao dịch tách biệt | Smart include trực tiếp DecisionSupport với nhánh biên dịch unified; auto-entry thuộc EA Auto Trader riêng | Xác minh cấu hình thực đang nạp; không suy quyền giao dịch từ tên EA |
-| 1 | Nguồn, công cụ và baseline | Có Git, runner, fixture và log MetaEditor; core ngày 02/12 đạt 687/687; 30 log compile ngày 04/12 sạch cho phần sweep display | Fixture spacing mới chỉ compile, chưa chạy lại core runner; Verify toàn bộ vẫn mang ngày 09/11 |
+| 1 | Nguồn, công cụ và baseline | Có Git, runner, fixture và log MetaEditor; core ngày 02/12 đạt 687/687; core ngày 09/12 đạt 718/718; 30 log compile ngày 04/12 sạch cho phần sweep display | Core chạy bằng adapter C#; Verify toàn bộ vẫn mang ngày 09/11 |
 | 2 | Mapper LTF/MTF/HTF | AUTO đầy đủ các period được hỗ trợ; override riêng từng tầng; kiểm tra thứ tự khung | W1/MN1 chỉ có hai/một tầng; không đủ ba tầng để xác nhận giao dịch |
 | 3 | Snapshot ba tầng | Mỗi tầng có structure, thời điểm đóng, FVG/BPR và trạng thái; lấy dữ liệu theo `asof` | Cần chứng minh parity runtime giữa producer và consumer; nhánh legacy không mặc nhiên tương đương |
 | 4 | Dynamic SMT | Hai peer độc lập, relation riêng, timestamp/pivot, AUTO/MANUAL/OFF | Cần dữ liệu broker đúng tên, đồng bộ và tương quan hợp lệ; kiểm tra peer mất/kết nối lại |
@@ -59,7 +59,7 @@ Tài liệu dùng các mức bằng chứng sau; một tính năng có thể đ�
 | 14 | As-of, lịch sử và chống dùng tương lai | Lấy closed prefix; MN1 theo tháng lịch; tín hiệu đã xác nhận giữ bất biến; WATCH có thể đánh giá lại | Cần replay prefix, restart, kiểm tra lịch sử broker sửa lại và thời điểm quan sát thực |
 | 15 | Lot, RR, bảo vệ và ngân sách | Target 0,25%; trần mỗi lệnh 3%, ngày 6%, tổng đồng thời mặc định 3%; có pending và chi phí | Chưa có latch Equity đầu ngày bền vững; chưa nghiệm thu gate mới bằng broker/demo |
 | 16 | Tích hợp Phase A–F | A–E đã có phần triển khai quan trọng trong nhánh Smart | Không còn mô tả A–E là chưa triển khai; Phase F vẫn cần nghiệm thu vận hành đầy đủ |
-| 17 | Kiểm thử và backtest | Core 687/687 ngày 02/12; 30/30 log compile ngày 04/12 sạch; có fixture sweep spacing mới trong nguồn | Core 02/12 chạy bằng adapter C#; compile không thực thi assertion MQL. Fixture mới chưa chạy; chưa có nghiệm thu Tester, visual đa symbol và hiệu quả sau phí |
+| 17 | Kiểm thử và backtest | Core 718/718 ngày 09/12; 30/30 log compile ngày 04/12 sạch; fixture spacing/native display đã được thực thi | Core chạy bằng adapter C#; compile không thực thi assertion MQL. Chưa có nghiệm thu Tester, visual đa symbol và hiệu quả sau phí |
 | 18 | Tài liệu và khả năng truy vết | Tài liệu này tập trung hiện trạng, hướng dẫn, nguồn và việc còn lại | Một số tài liệu cũ còn mô tả 12 dòng hoặc hành vi WATCH cũ; xem phần 13 trước khi áp dụng |
 
 Nguồn chính: [mapper](../Include/ICTTimeframeMapper.mqh), [phân tích unified](../Include/ICTUnifiedAnalysis.mqh), [Dynamic SMT](../Include/ICTDynamicSMT.mqh), [Strong OB](../Include/ICTStrongOrderBlock.mqh), [adapter quyết định](../Include/ICTUnifiedDecisionAdapter.mqh), [kết quả tín hiệu](../Include/ICTSignalResult.mqh), [renderer rủi ro](../Include/ICTPositionRiskRenderer.mqh).
@@ -595,7 +595,8 @@ Dùng [preset XAUUSD H1 theo ảnh mẫu](ICT_XAUUSD_H1_REFERENCE_20261127.set),
 | Sweep focus | Enable=true, maximum=3, history=360, font=10, arrow=1, prefer H1=true, compact duplicates=true | Nhãn sweep nổi bật và MSS tham khảo như ảnh, tùy sự kiện thực |
 | ML/DL | Local statistics=true; timeframe CURRENT; horizon 4; first-touch=true, horizon 12 | Hiện dự báo hoặc lý do đang chờ; không bảo đảm có phần trăm first-touch |
 | Phân tích sớm | Enable/show=true; score 55; groups 2; supporters 1; require DL=true; strict MTF=false; DL margin 0,04 | Giữ đúng các gate của cấu hình mẫu |
-| Bảng rủi ro | `Show_Position_Risk=true`, toàn tài khoản, capital mode 2, corner **3**, X/Y=12/60, 420×420 | Corner 3 là phải trên theo bản lưu; thu gọn bằng nút mắt để giống trạng thái ảnh |
+| Bảng rủi ro | `Show_Position_Risk=true`, toàn tài khoản, capital mode 2, corner **3**, X/Y=12/60, 420×420; dùng chung renderer qua `ICTDecisionSupportEA.mq5`, vì `ICTSmartDecisionEngineEA.mq5` kế thừa EA này | Cả hai EA hiển thị cùng bảng; Corner 3 là phải trên; thu gọn bằng nút mắt |
+| Đường SSL/BSL chưa chạm | `Range_Untouched_Level_Width=3` (có thể chỉnh 1–5), màu riêng BSL/SSL; renderer dùng chung cho cả hai EA | Chỉ đổi độ đậm nét vẽ; giữ nguyên phát hiện, trạng thái và điều kiện tín hiệu |
 | Risk / quyền | Target 0,25%, trần lệnh 3%, ngày 6%, portfolio 3%; `Auto_SLTP_Enable=false`, `Range_Auto_Trading=false` | Preset sao lại cả Inputs risk; đây không chỉ là file màu sắc và không phải cấu hình tối ưu đã kiểm định |
 
 Tên symbol AUTO vẫn cần tồn tại ở broker và qua gate dữ liệu/tương quan. Nếu thiếu XAGUSD/DXY, xử lý từng peer theo phần 5; không đổi sang relation cố định hoặc SMT bắt buộc chỉ để bắt chước nhãn trong ảnh.
@@ -871,7 +872,11 @@ Các lần copy/hash trong lịch sử không xác nhận terminal đang chạy 
 
 **Bàn giao tiếp tục 04/12/2026:** bổ sung horizon hiển thị #2/#3+ cho range, đo closed-bar spacing native cho pool ngoài sequence, hiển thị khoảng từ #1 trong label/tooltip/focus và đếm #2/#3+ riêng trong dashboard history. 30 log compile `sweep_display_20261204` đều ghi 0 lỗi/0 cảnh báo. Fixture mới được compile nhưng chưa chạy; không có Tester, chart runtime/restart, ảnh MT5, Verify toàn bộ hoặc deploy terminal trong mốc này.
 
-**Điểm tiếp tục:** chạy core runner để thực thi fixture spacing/native display mới; sau đó nạp đồng bộ hai EA/indicator khi triển khai để cùng dùng range schema 5 và nghiệm thu chart M5/M15/H1: #2/#3 trong cửa sổ 90 nến, HTF chỉ xuất hiện sau reclaim, không chồng lấn nhãn native, cờ tắt dọn object và PD Array/DNN từ chối snapshot cũ. Chụp ảnh/log sau restart và ghi Inputs thực tế trước khi đánh dấu runtime PASS. Các backlog P0 về provenance và daily latch tại phần 12 vẫn còn nguyên.
+**Bàn giao tiếp tục 09/12/2026:** chạy `Tests/RunICTCoreFixtures.ps1`, bao gồm fixture spacing/native display bổ sung. **718/718 core PASS, 0 failures**; log kết quả tại [ICT_UNIFIED_CORE_FIXTURES.txt](../Tests/Reports/ICT_UNIFIED_CORE_FIXTURES.txt). Đây là thực thi thuật toán qua adapter C#, không phải MT5 runtime. Không chạy Verify toàn bộ, Tester, restart/chart visual, giao dịch hoặc deploy terminal; do đó chưa nâng mức nghiệm thu runtime.
+
+**Bổ sung hiển thị quản trị rủi ro / SSL-BSL:** bảng risk được kế thừa và khởi tạo từ EA nền ở cả DecisionSupport lẫn SmartDecision; Inputs `Show_Position_Risk`, vị trí và kích thước áp dụng cho cả hai. Đường BSL/SSL chưa chạm dùng `Range_Untouched_Level_Width` mặc định 3. Chỉ thay đổi hình thức; không sửa reducer hay điều kiện sinh tín hiệu. Cần compile/copy EX5 vào đúng thư mục MT5 và xác minh chart thực tế; workspace không có bằng chứng terminal đã reload binary.
+
+**Điểm tiếp tục:** nạp đồng bộ hai EA/indicator khi triển khai để cùng dùng range schema 5 và nghiệm thu chart M5/M15/H1: #2/#3 trong cửa sổ 90 nến, HTF chỉ xuất hiện sau reclaim, không chồng lấn nhãn native, cờ tắt dọn object và PD Array/DNN từ chối snapshot cũ. Chụp ảnh/log sau restart và ghi Inputs thực tế trước khi đánh dấu runtime PASS. Các backlog P0 về provenance và daily latch tại phần 12 vẫn còn nguyên.
 
 ### 13.4. Quy tắc cập nhật tiếp theo
 

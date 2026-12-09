@@ -93,6 +93,16 @@ void TestLivePositionRisk()
 
 void TestLiveAccountRiskBudgets()
   {
+   Check("adaptive below one percent",ICTAdaptiveRiskPercent(0.999,0.60)==0.60);
+   Check("adaptive at one percent",ICTAdaptiveRiskPercent(1.0,0.60)==0.50);
+   Check("adaptive at two percent",ICTAdaptiveRiskPercent(2.0,0.60)==0.35);
+   Check("adaptive at three percent",ICTAdaptiveRiskPercent(3.0,0.60)==0.25);
+   Check("adaptive at four percent",ICTAdaptiveRiskPercent(4.0,0.60)==0.10);
+   Check("adaptive locks at five percent",ICTAdaptiveRiskPercent(5.0,0.60)==0.0);
+   Check("adaptive respects lower user risk",ICTAdaptiveRiskPercent(2.0,0.20)==0.20);
+   Check("unapproved experimental risk is rejected",ICTAdaptiveRiskPercent(0.0,0.75)<0.0);
+   Check("invalid loss is not treated as normal",ICTAdaptiveRiskPercent(-1.0,0.60)<0.0);
+   Check("fixed mode retains account lock",ICTAdaptiveRiskPercent(5.0,0.60,false)==0.0);
    Check("entry capital shrinks with equity",ICTConservativeRiskCapital(10000,9000,8000)==8000);
    Check("floating profit cannot enlarge trade capital above balance",ICTConservativeRiskCapital(10000,9000,11000)==9000);
    Check("deposits cannot enlarge a fixed protection reference",ICTConservativeRiskCapital(10000,11000,12000)==10000);

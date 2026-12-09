@@ -68,6 +68,27 @@ double ICTConservativeRiskCapital(const double reference,const double balance,co
    return MathMin(reference,MathMin(balance,equity));
   }
 
+// V2 policy primitive. The caller must supply a verified stage reference and
+// cash-flow-adjusted total loss; this function does not authorize execution.
+// Negative return means invalid or unavailable data, zero means account lock.
+double ICTAdaptiveRiskPercent(const double total_loss_percent,const double configured_percent,
+                              const bool adaptive=true)
+  {
+   if(!MathIsValidNumber(total_loss_percent) || total_loss_percent<0.0 ||
+      !MathIsValidNumber(configured_percent) || configured_percent<=0.0 || configured_percent>0.60)
+      return -1.0;
+   if(total_loss_percent>=5.0) return 0.0;
+   double cap=0.60;
+   if(adaptive)
+     {
+      if(total_loss_percent>=4.0) cap=0.10;
+      else if(total_loss_percent>=3.0) cap=0.25;
+      else if(total_loss_percent>=2.0) cap=0.35;
+      else if(total_loss_percent>=1.0) cap=0.50;
+     }
+   return MathMin(configured_percent,cap);
+  }
+
 // Policy only: callers must explicitly choose the loss/risk metric and scope.
 // No trade request is made here. Unknown risk never authorizes a close.
 // Strict boundaries implement "over 3%" / "over 5%", not rounded panel text.

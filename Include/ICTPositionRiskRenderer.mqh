@@ -29,6 +29,17 @@ string ICTPositionRiskStatus(const SICTPositionRiskSnapshot &s,const double port
    return "RỦI RO SL: "+ICTPositionMoneyPercent(s.totals.risk_money,s);
   }
 
+// This EA is advisory-only: risk status is deliberately separate from the
+// Signal Engine state and never rewrites BUY/SELL into NO SIGNAL.
+string ICTExecutionPermissionLabel(const SICTPositionRiskSnapshot &s)
+  {
+   if(!s.connected) return "EXECUTION: BLOCKED | terminal disconnected";
+   if(s.selection_errors>0 || !ICTPositionCapitalValid(s.capital) ||
+      s.totals.unknown_stops>0 || s.unknown_pending>0)
+      return "EXECUTION: BLOCKED | risk data incomplete";
+   return "EXECUTION: MONITOR ONLY | this EA does not place trades";
+  }
+
 string ICTPositionRiskBody(const SICTPositionRiskSnapshot &s)
   {
    string body="[TỔNG QUAN VỊ THẾ]\nPhạm vi: "+(s.symbol_filter=="" ? "Toàn tài khoản" : s.symbol_filter)+
@@ -277,8 +288,8 @@ void ICTRenderPositionRiskPanel(const string prefix,const SICTPositionRiskSnapsh
      {
       TextSetFont("Segoe UI",-size*10,0);
       line=(TextGetSize("Ag",tw,th) ? (int)th+9 : size*2+6);
-      header=(int)MathMax(62,line*2+14);
-      if(header+12*line+footer<=h || size<=8) break;
+      header=(int)MathMax(62,line*3+14);
+      if(header+ICTPositionSummaryCount()*line+footer<=h || size<=8) break;
       size--;
      }
    while(true);
@@ -296,6 +307,9 @@ void ICTRenderPositionRiskPanel(const string prefix,const SICTPositionRiskSnapsh
    string status=ICTPositionRiskStatus(s,portfolio_limit);
    ICTPositionSummaryText(prefix+"status",status,px+12,py+line+12,w-24,size,
       status_level==3 ? C'255,139,146' : status_level==2 ? C'255,208,112' : C'138,199,255',true,status);
+   string permission=ICTExecutionPermissionLabel(s);
+   ICTPositionSummaryText(prefix+"permission",permission,px+12,py+line*2+8,w-24,size,
+      StringFind(permission,"BLOCKED")>=0 ? C'255,151,157' : C'255,210,120',true,permission);
    int label_width=(int)MathMin(155,MathMax(114,w*0.40));
    string detail=ICTPositionRiskBody(s);
     for(int i=0;i<12;i++)
